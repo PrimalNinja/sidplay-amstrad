@@ -1,0 +1,65 @@
+{
+ "places": [
+  [
+   "CODE_RUN",
+   16640,
+   256
+  ],
+  [
+   "TAB_PG",
+   122,
+   1
+  ],
+  [
+   "NOISEPAGE",
+   160,
+   1
+  ],
+  [
+   "RING_PG",
+   224,
+   1
+  ],
+  [
+   "LVLNOW",
+   62,
+   1
+  ],
+  [
+   "ASICCODE",
+   12288,
+   256
+  ],
+  [
+   "XMAP_H",
+   10,
+   1
+  ],
+  [
+   "XCODE",
+   4096,
+   256
+  ],
+  [
+   "NPAIRS",
+   1,
+   1
+  ]
+ ],
+ "code_len": 6806,
+ "asic_len": 119,
+ "asic_stage": 23446,
+ "m6510_len": 4096,
+ "tables_len": 9728,
+ "m6510_end": 57344,
+ "tunefile": 512,
+ "hdrsize": 80,
+ "hdr_places": 10,
+ "hdr_moves": 24,
+ "hdr_mask": 19,
+ "hdr_song": 20,
+ "x_sidw": 4696,
+ "x_rts": 4680,
+ "x_jmpde": 4644,
+ "x_emul": 4673
+}

@@ -1,0 +1,4586 @@
+; 00 i_brk rts
+  jp x_rts
+; 01 i_ora_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 01 i_ora_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 02 main_loop nop
+
+; 03 i_undoc_2 nop
+
+; 04 main_loop nop
+
+; 05 i_ora_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 05 i_ora_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 06 i_asl_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 06 i_asl_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 06 i_asl_z nw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 06 i_asl_z sw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 06 i_asl_z nw_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 07 i_undoc_2 nop
+
+; 08 i_php const
+  ex af,af'
+  inc c
+  dec c
+  push af
+  ex af,af'
+  exx
+  pop bc
+  ld a,c
+  and %10000001
+  bit 6,c
+  jr z,.php_nonzero
+  or %00000010
+.php_nonzero:
+  or e
+  or d
+  or %00010000
+  ld (hl),a
+  dec l
+  exx
+
+.end:
+; 08 i_php live
+  ex af,af'
+  inc c
+  dec c
+  push af
+  ex af,af'
+  exx
+  pop bc
+  ld a,c
+  and %10000001
+  bit 6,c
+  jr z,.php_nonzero
+  or %00000010
+.php_nonzero:
+  or e
+  or d
+  or %00010000
+  ld (hl),a
+  dec l
+  exx
+
+.end:
+; 09 i_ora_i const
+  ld hl,Q_OPA1
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 09 i_ora_i live
+  ld hl,Q_OPA1
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 0A i_asl_acc const
+  ex af,af'
+  sla b
+  ld c,b
+  ex af,af'
+
+.end:
+; 0A i_asl_acc live
+  ex af,af'
+  sla b
+  ld c,b
+  ex af,af'
+
+.end:
+; 0B i_undoc_2 nop
+
+; 0C i_undoc_3 nop
+
+; 0D i_ora_a const
+  ld hl,Q_ABS
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 0D i_ora_a live
+  ld hl,(Q_OPA1)
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 0E i_asl_a const
+  ld hl,Q_ABS
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 0E i_asl_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 0E i_asl_a nw
+  ld hl,Q_ABS
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 0E i_asl_a sw
+  ld hl,Q_ABS
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 0E i_asl_a nw_live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 0F i_undoc_2 nop
+
+; 10 i_bpl br
+  inc c
+  dec c
+  jp p,Q_TGT
+; 11 i_ora_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 11 i_ora_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 12 i_undoc_2 nop
+
+; 13 i_undoc_2 nop
+
+; 14 main_loop nop
+
+; 15 i_ora_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 15 i_ora_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 16 i_asl_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 16 i_asl_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 16 i_asl_zx nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 16 i_asl_zx sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 16 i_asl_zx nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 17 i_undoc_2 nop
+
+; 18 i_clc const
+  and a
+  ex af,af'
+
+.end:
+; 18 i_clc live
+  and a
+  ex af,af'
+
+.end:
+; 19 i_ora_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 19 i_ora_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 1A main_loop nop
+
+; 1B i_undoc_3 nop
+
+; 1C i_undoc_3 nop
+
+; 1D i_ora_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 1D i_ora_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  or (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 1E i_asl_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 1E i_asl_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 1E i_asl_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 1E i_asl_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 1E i_asl_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  sla (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 1F i_undoc_2 nop
+
+; 20 i_jsr jsr
+  exx
+  ld (hl),Q_RETH
+  dec l
+  ld (hl),Q_RETL
+  dec l
+  exx
+  jp Q_TGT
+; 21 i_and_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 21 i_and_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 22 main_loop nop
+
+; 23 i_undoc_2 nop
+
+; 24 i_bit_z bitz
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 24 i_bit_z bitz_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 24 i_bit_z bitn
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 24 i_bit_z bitn_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 25 i_and_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 25 i_and_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 26 i_rol_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 26 i_rol_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 26 i_rol_z nw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 26 i_rol_z sw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 26 i_rol_z nw_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 27 i_undoc_2 nop
+
+; 28 i_plp const
+  exx
+  inc l
+  ld a,(hl)
+  ld c,a
+  and %00001100
+  or %00110000
+  ld d,a
+  ld a,c
+  and %01000000
+  ld e,a
+  ld a,c
+  rra
+  ex af,af'
+  ld a,c
+  and %10000010
+  xor %00000010
+  exx
+  ld c,a
+
+.end:
+; 28 i_plp live
+  exx
+  inc l
+  ld a,(hl)
+  ld c,a
+  and %00001100
+  or %00110000
+  ld d,a
+  ld a,c
+  and %01000000
+  ld e,a
+  ld a,c
+  rra
+  ex af,af'
+  ld a,c
+  and %10000010
+  xor %00000010
+  exx
+  ld c,a
+
+.end:
+; 29 i_and_i const
+  ld hl,Q_OPA1
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 29 i_and_i live
+  ld hl,Q_OPA1
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 2A i_rol_acc const
+  ex af,af'
+  rl b
+  ld c,b
+  ex af,af'
+
+.end:
+; 2A i_rol_acc live
+  ex af,af'
+  rl b
+  ld c,b
+  ex af,af'
+
+.end:
+; 2B i_undoc_2 nop
+
+; 2C i_bit_a bitz
+  ld hl,Q_ABS
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 2C i_bit_a bitz_live
+  ld hl,(Q_OPA1)
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 2C i_bit_a bitn
+  ld hl,Q_ABS
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 2C i_bit_a bitn_live
+  ld hl,(Q_OPA1)
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 2D i_and_a const
+  ld hl,Q_ABS
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 2D i_and_a live
+  ld hl,(Q_OPA1)
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 2E i_rol_a const
+  ld hl,Q_ABS
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 2E i_rol_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 2E i_rol_a nw
+  ld hl,Q_ABS
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 2E i_rol_a sw
+  ld hl,Q_ABS
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 2E i_rol_a nw_live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 2F i_undoc_2 nop
+
+; 30 i_bmi br
+  inc c
+  dec c
+  jp m,Q_TGT
+; 31 i_and_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 31 i_and_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 32 i_undoc_2 nop
+
+; 33 i_undoc_2 nop
+
+; 34 i_bit_zx bitz
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 34 i_bit_zx bitz_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 34 i_bit_zx bitn
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 34 i_bit_zx bitn_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 35 i_and_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 35 i_and_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 36 i_rol_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 36 i_rol_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 36 i_rol_zx nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 36 i_rol_zx sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 36 i_rol_zx nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 37 i_undoc_2 nop
+
+; 38 i_sec const
+  scf
+  ex af,af'
+
+.end:
+; 38 i_sec live
+  scf
+  ex af,af'
+
+.end:
+; 39 i_and_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 39 i_and_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 3A main_loop nop
+
+; 3B i_undoc_3 nop
+
+; 3C i_bit_ax bitz
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 3C i_bit_ax bitz_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 3C i_bit_ax bitn
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 3C i_bit_ax bitn_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 3D i_and_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 3D i_and_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  and (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 3E i_rol_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 3E i_rol_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 3E i_rol_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 3E i_rol_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 3E i_rol_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  rl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 3F i_undoc_2 nop
+
+; 40 i_rti emul
+  ld de,Q_CUR6
+  jp x_emul
+; 41 i_eor_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 41 i_eor_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 42 main_loop nop
+
+; 43 i_undoc_2 nop
+
+; 44 i_undoc_2 nop
+
+; 45 i_eor_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 45 i_eor_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 46 i_lsr_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 46 i_lsr_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 46 i_lsr_z nw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 46 i_lsr_z sw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 46 i_lsr_z nw_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 47 i_undoc_2 nop
+
+; 48 i_pha const
+  ld a,b
+  exx
+  ld (hl),a
+  dec l
+  exx
+
+.end:
+; 48 i_pha live
+  ld a,b
+  exx
+  ld (hl),a
+  dec l
+  exx
+
+.end:
+; 49 i_eor_i const
+  ld hl,Q_OPA1
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 49 i_eor_i live
+  ld hl,Q_OPA1
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 4A i_lsr_acc const
+  ex af,af'
+  srl b
+  ld c,b
+  ex af,af'
+
+.end:
+; 4A i_lsr_acc live
+  ex af,af'
+  srl b
+  ld c,b
+  ex af,af'
+
+.end:
+; 4B i_undoc_2 nop
+
+; 4C i_jmp_a jmp
+  jp Q_TGT
+; 4D i_eor_a const
+  ld hl,Q_ABS
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 4D i_eor_a live
+  ld hl,(Q_OPA1)
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 4E i_lsr_a const
+  ld hl,Q_ABS
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 4E i_lsr_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 4E i_lsr_a nw
+  ld hl,Q_ABS
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 4E i_lsr_a sw
+  ld hl,Q_ABS
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 4E i_lsr_a nw_live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 4F i_undoc_2 nop
+
+; 50 i_bvc br
+  exx
+  bit 6,e
+  exx
+  jp z,Q_TGT
+; 51 i_eor_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 51 i_eor_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 52 i_undoc_2 nop
+
+; 53 i_undoc_2 nop
+
+; 54 i_undoc_2 nop
+
+; 55 i_eor_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 55 i_eor_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 56 i_lsr_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 56 i_lsr_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 56 i_lsr_zx nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 56 i_lsr_zx sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 56 i_lsr_zx nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 57 i_undoc_2 nop
+
+; 58 i_cli const
+  exx
+  res 2,d
+  exx
+
+.end:
+; 58 i_cli live
+  exx
+  res 2,d
+  exx
+
+.end:
+; 59 i_eor_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 59 i_eor_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 5A main_loop nop
+
+; 5B i_undoc_3 nop
+
+; 5C i_undoc_3 nop
+
+; 5D i_eor_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 5D i_eor_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld a,b
+  xor (hl)
+  ld b,a
+  ld c,a
+
+.end:
+; 5E i_lsr_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 5E i_lsr_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 5E i_lsr_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 5E i_lsr_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 5E i_lsr_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  srl (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 5F i_undoc_2 nop
+
+; 60 i_rts rts
+  jp x_rts
+; 61 i_adc_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 61 i_adc_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 62 main_loop nop
+
+; 63 i_undoc_2 nop
+
+; 64 i_undoc_2 nop
+
+; 65 i_adc_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 65 i_adc_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 66 i_ror_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 66 i_ror_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 66 i_ror_z nw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 66 i_ror_z sw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 66 i_ror_z nw_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 67 i_undoc_2 nop
+
+; 68 i_pla const
+  exx
+  inc l
+  ld a,(hl)
+  exx
+  ld b,a
+  ld c,a
+
+.end:
+; 68 i_pla live
+  exx
+  inc l
+  ld a,(hl)
+  exx
+  ld b,a
+  ld c,a
+
+.end:
+; 69 i_adc_i const
+  ld hl,Q_OPA1
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 69 i_adc_i live
+  ld hl,Q_OPA1
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 6A i_ror_acc const
+  ex af,af'
+  rr b
+  ld c,b
+  ex af,af'
+
+.end:
+; 6A i_ror_acc live
+  ex af,af'
+  rr b
+  ld c,b
+  ex af,af'
+
+.end:
+; 6B i_undoc_2 nop
+
+; 6C i_jmp_i jmpi
+  ld hl,Q_ABS
+  ld e,(hl)
+  inc l
+  ld d,(hl)
+  jp x_jmpde
+; 6C i_jmp_i jmpi_live
+  ld hl,(Q_OPA1)
+  ld e,(hl)
+  inc l
+  ld d,(hl)
+  jp x_jmpde
+; 6D i_adc_a const
+  ld hl,Q_ABS
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 6D i_adc_a live
+  ld hl,(Q_OPA1)
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 6E i_ror_a const
+  ld hl,Q_ABS
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 6E i_ror_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 6E i_ror_a nw
+  ld hl,Q_ABS
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 6E i_ror_a sw
+  ld hl,Q_ABS
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 6E i_ror_a nw_live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 6F i_undoc_2 nop
+
+; 70 i_bvs br
+  exx
+  bit 6,e
+  exx
+  jp nz,Q_TGT
+; 71 i_adc_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 71 i_adc_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 72 i_undoc_2 nop
+
+; 73 i_undoc_2 nop
+
+; 74 i_stz_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),h
+
+.end:
+; 74 i_stz_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),h
+
+.end:
+; 75 i_adc_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 75 i_adc_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 76 i_ror_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 76 i_ror_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 76 i_ror_zx nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 76 i_ror_zx sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 76 i_ror_zx nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 77 i_undoc_2 nop
+
+; 78 i_sei const
+  exx
+  set 2,d
+  exx
+
+.end:
+; 78 i_sei live
+  exx
+  set 2,d
+  exx
+
+.end:
+; 79 i_adc_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 79 i_adc_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 7A main_loop nop
+
+; 7B i_undoc_3 nop
+
+; 7C i_undoc_3 nop
+
+; 7D i_adc_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 7D i_adc_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+.i_adc:
+  ex af,af'
+  ld a,b
+  adc a,(hl)
+.adc_daa:
+  nop
+  ld b,a
+  ld c,a
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; 7E i_ror_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 7E i_ror_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 7E i_ror_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 7E i_ror_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+  call x_sidw
+.end:
+; 7E i_ror_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  rr (hl)
+  ld c,(hl)
+  ex af,af'
+.end:
+; 7F i_undoc_2 nop
+
+; 80 i_undoc_2 nop
+
+; 81 i_sta_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld (hl),b
+
+.end:
+; 81 i_sta_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld (hl),b
+
+.end:
+; 82 i_undoc_2 nop
+
+; 83 i_undoc_2 nop
+
+; 84 i_sty_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  ld (hl),a
+
+.end:
+; 84 i_sty_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  ld (hl),a
+
+.end:
+; 85 i_sta_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),b
+
+.end:
+; 85 i_sta_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),b
+
+.end:
+; 86 i_stx_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyh
+  ld (hl),a
+
+.end:
+; 86 i_stx_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyh
+  ld (hl),a
+
+.end:
+; 87 i_undoc_2 nop
+
+; 88 i_dey const
+  dec iyl
+  ld c,iyl
+
+.end:
+; 88 i_dey live
+  dec iyl
+  ld c,iyl
+
+.end:
+; 89 i_bit_i bitz
+  ld hl,Q_OPA1
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 89 i_bit_i bitz_live
+  ld hl,Q_OPA1
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+  ld a,b
+  and c
+  ld c,a
+.end:
+; 89 i_bit_i bitn
+  ld hl,Q_OPA1
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 89 i_bit_i bitn_live
+  ld hl,Q_OPA1
+  ld c,(hl)
+  ld a,c
+  and %01000000
+  exx
+  ld e,a
+  exx
+.end:
+; 8A i_txa const
+  ld b,iyh
+  ld c,b
+
+.end:
+; 8A i_txa live
+  ld b,iyh
+  ld c,b
+
+.end:
+; 8B i_undoc_2 nop
+
+; 8C i_sty_a const
+  ld hl,Q_ABS
+  ld a,iyl
+  ld (hl),a
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8C i_sty_a live
+  ld hl,(Q_OPA1)
+  ld a,iyl
+  ld (hl),a
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8C i_sty_a nw
+  ld hl,Q_ABS
+  ld a,iyl
+  ld (hl),a
+.end:
+; 8C i_sty_a sw
+  ld hl,Q_ABS
+  ld a,iyl
+  ld (hl),a
+  call x_sidw
+.end:
+; 8C i_sty_a nw_live
+  ld hl,(Q_OPA1)
+  ld a,iyl
+  ld (hl),a
+.end:
+; 8D i_sta_a const
+  ld hl,Q_ABS
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8D i_sta_a live
+  ld hl,(Q_OPA1)
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8D i_sta_a nw
+  ld hl,Q_ABS
+  ld (hl),b
+.end:
+; 8D i_sta_a sw
+  ld hl,Q_ABS
+  ld (hl),b
+  call x_sidw
+.end:
+; 8D i_sta_a nw_live
+  ld hl,(Q_OPA1)
+  ld (hl),b
+.end:
+; 8E i_stx_a const
+  ld hl,Q_ABS
+  ld a,iyh
+  ld (hl),a
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8E i_stx_a live
+  ld hl,(Q_OPA1)
+  ld a,iyh
+  ld (hl),a
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 8E i_stx_a nw
+  ld hl,Q_ABS
+  ld a,iyh
+  ld (hl),a
+.end:
+; 8E i_stx_a sw
+  ld hl,Q_ABS
+  ld a,iyh
+  ld (hl),a
+  call x_sidw
+.end:
+; 8E i_stx_a nw_live
+  ld hl,(Q_OPA1)
+  ld a,iyh
+  ld (hl),a
+.end:
+; 8F i_undoc_2 nop
+
+; 90 i_bcc br
+  ex af,af'
+  jr c,.n
+  ex af,af'
+  jp Q_TGT
+.n:
+  ex af,af'
+; 91 i_sta_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 91 i_sta_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 91 i_sta_iy nw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld (hl),b
+.end:
+; 91 i_sta_iy sw
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld (hl),b
+  call x_sidw
+.end:
+; 91 i_sta_iy nw_live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld (hl),b
+.end:
+; 92 i_undoc_2 nop
+
+; 93 i_undoc_2 nop
+
+; 94 i_sty_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  ld (hl),a
+
+.end:
+; 94 i_sty_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  ld (hl),a
+
+.end:
+; 95 i_sta_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),b
+
+.end:
+; 95 i_sta_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld (hl),b
+
+.end:
+; 96 i_stx_zy const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyh
+  ld (hl),a
+
+.end:
+; 96 i_stx_zy live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyh
+  ld (hl),a
+
+.end:
+; 97 i_undoc_2 nop
+
+; 98 i_tya const
+  ld b,iyl
+  ld c,b
+
+.end:
+; 98 i_tya live
+  ld b,iyl
+  ld c,b
+
+.end:
+; 99 i_sta_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 99 i_sta_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 99 i_sta_ay nw
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+.end:
+; 99 i_sta_ay sw
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+  call x_sidw
+.end:
+; 99 i_sta_ay nw_live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),b
+.end:
+; 9A i_txs const
+  ld a,iyh
+  exx
+  ld l,a
+  exx
+
+.end:
+; 9A i_txs live
+  ld a,iyh
+  exx
+  ld l,a
+  exx
+
+.end:
+; 9B i_undoc_2 nop
+
+; 9C i_stz_a const
+  ld hl,Q_ABS
+  ld (hl),0
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9C i_stz_a live
+  ld hl,(Q_OPA1)
+  ld (hl),0
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9C i_stz_a nw
+  ld hl,Q_ABS
+  ld (hl),0
+.end:
+; 9C i_stz_a sw
+  ld hl,Q_ABS
+  ld (hl),0
+  call x_sidw
+.end:
+; 9C i_stz_a nw_live
+  ld hl,(Q_OPA1)
+  ld (hl),0
+.end:
+; 9D i_sta_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9D i_sta_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),b
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9D i_sta_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+.end:
+; 9D i_sta_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),b
+  call x_sidw
+.end:
+; 9D i_sta_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),b
+.end:
+; 9E i_stz_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),0
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9E i_stz_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),0
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; 9E i_stz_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),0
+.end:
+; 9E i_stz_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld (hl),0
+  call x_sidw
+.end:
+; 9E i_stz_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld (hl),0
+.end:
+; 9F i_undoc_2 nop
+
+; A0 i_ldy_i const
+  ld a,Q_OP1
+  ld c,a
+  ld iyl,c
+
+.end:
+; A0 i_ldy_i live
+  ld a,(Q_OPA1)
+  ld c,a
+  ld iyl,c
+
+.end:
+; A1 i_lda_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; A1 i_lda_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; A2 i_ldx_i const
+  ld a,Q_OP1
+  ld iyh,a
+  ld c,a
+
+.end:
+; A2 i_ldx_i live
+  ld a,(Q_OPA1)
+  ld iyh,a
+  ld c,a
+
+.end:
+; A3 i_undoc_2 nop
+
+; A4 i_ldy_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; A4 i_ldy_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; A5 i_lda_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld b,(hl)
+  ld c,b
+
+.end:
+; A5 i_lda_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld b,(hl)
+  ld c,b
+
+.end:
+; A6 i_ldx_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; A6 i_ldx_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; A7 i_undoc_2 nop
+
+; A8 i_tay const
+  ld iyl,b
+  ld c,b
+
+.end:
+; A8 i_tay live
+  ld iyl,b
+  ld c,b
+
+.end:
+; A9 i_lda_i const
+  ld a,Q_OP1
+  ld b,a
+  ld c,b
+
+.end:
+; A9 i_lda_i live
+  ld a,(Q_OPA1)
+  ld b,a
+  ld c,b
+
+.end:
+; AA i_tax const
+  ld iyh,b
+  ld c,b
+
+.end:
+; AA i_tax live
+  ld iyh,b
+  ld c,b
+
+.end:
+; AB i_undoc_2 nop
+
+; AC i_ldy_a const
+  ld hl,Q_ABS
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; AC i_ldy_a live
+  ld hl,(Q_OPA1)
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; AD i_lda_a const
+  ld hl,Q_ABS
+  ld b,(hl)
+  ld c,b
+
+.end:
+; AD i_lda_a live
+  ld hl,(Q_OPA1)
+  ld b,(hl)
+  ld c,b
+
+.end:
+; AE i_ldx_a const
+  ld hl,Q_ABS
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; AE i_ldx_a live
+  ld hl,(Q_OPA1)
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; AF i_undoc_2 nop
+
+; B0 i_bcs br
+  ex af,af'
+  jr nc,.n
+  ex af,af'
+  jp Q_TGT
+.n:
+  ex af,af'
+; B1 i_lda_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; B1 i_lda_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; B2 i_undoc_2 nop
+
+; B3 i_undoc_2 nop
+
+; B4 i_ldy_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; B4 i_ldy_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; B5 i_lda_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld b,(hl)
+  ld c,b
+
+.end:
+; B5 i_lda_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld b,(hl)
+  ld c,b
+
+.end:
+; B6 i_ldx_zy const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; B6 i_ldx_zy live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld h,zero_page_msb
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; B7 i_undoc_2 nop
+
+; B8 i_clv const
+  exx
+  ld e,0
+  exx
+
+.end:
+; B8 i_clv live
+  exx
+  ld e,0
+  exx
+
+.end:
+; B9 i_lda_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; B9 i_lda_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; BA i_tsx const
+  exx
+  ld a,l
+  exx
+  ld iyh,a
+  ld c,a
+
+.end:
+; BA i_tsx live
+  exx
+  ld a,l
+  exx
+  ld iyh,a
+  ld c,a
+
+.end:
+; BB i_undoc_3 nop
+
+; BC i_ldy_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; BC i_ldy_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld iyl,c
+
+.end:
+; BD i_lda_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; BD i_lda_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld b,(hl)
+  ld c,b
+
+.end:
+; BE i_ldx_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; BE i_ldx_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ld c,(hl)
+  ld iyh,c
+
+.end:
+; BF i_undoc_2 nop
+
+; C0 i_cpy_i const
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C0 i_cpy_i live
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C1 i_cmp_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C1 i_cmp_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C2 i_undoc_2 nop
+
+; C3 i_undoc_2 nop
+
+; C4 i_cpy_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C4 i_cpy_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C5 i_cmp_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C5 i_cmp_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C6 i_dec_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  dec (hl)
+  ld c,(hl)
+
+.end:
+; C6 i_dec_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  dec (hl)
+  ld c,(hl)
+
+.end:
+; C7 i_undoc_2 nop
+
+; C8 i_iny const
+  inc iyl
+  ld c,iyl
+
+.end:
+; C8 i_iny live
+  inc iyl
+  ld c,iyl
+
+.end:
+; C9 i_cmp_i const
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; C9 i_cmp_i live
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; CA i_dex const
+  dec iyh
+  ld c,iyh
+
+.end:
+; CA i_dex live
+  dec iyh
+  ld c,iyh
+
+.end:
+; CB main_loop nop
+
+; CC i_cpy_a const
+  ld hl,Q_ABS
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; CC i_cpy_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  ld a,iyl
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; CD i_cmp_a const
+  ld hl,Q_ABS
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; CD i_cmp_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; CE i_dec_a const
+  ld hl,Q_ABS
+  dec (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; CE i_dec_a live
+  ld hl,(Q_OPA1)
+  dec (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; CE i_dec_a nw
+  ld hl,Q_ABS
+  dec (hl)
+  ld c,(hl)
+.end:
+; CE i_dec_a sw
+  ld hl,Q_ABS
+  dec (hl)
+  ld c,(hl)
+  call x_sidw
+.end:
+; CE i_dec_a nw_live
+  ld hl,(Q_OPA1)
+  dec (hl)
+  ld c,(hl)
+.end:
+; CF i_undoc_2 nop
+
+; D0 i_bne br
+  inc c
+  dec c
+  jp nz,Q_TGT
+; D1 i_cmp_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; D1 i_cmp_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; D2 i_undoc_2 nop
+
+; D3 i_undoc_2 nop
+
+; D4 i_undoc_2 nop
+
+; D5 i_cmp_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; D5 i_cmp_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; D6 i_dec_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  dec (hl)
+  ld c,(hl)
+
+.end:
+; D6 i_dec_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  dec (hl)
+  ld c,(hl)
+
+.end:
+; D7 i_undoc_2 nop
+
+; D8 i_cld emul
+  ld de,Q_CUR6
+  jp x_emul
+; D9 i_cmp_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; D9 i_cmp_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; DA main_loop nop
+
+; DB main_loop nop
+
+; DC i_undoc_3 nop
+
+; DD i_cmp_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; DD i_cmp_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  ex af,af'
+  ld a,b
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; DE i_dec_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  dec (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; DE i_dec_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  dec (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; DE i_dec_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  dec (hl)
+  ld c,(hl)
+.end:
+; DE i_dec_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  dec (hl)
+  ld c,(hl)
+  call x_sidw
+.end:
+; DE i_dec_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  dec (hl)
+  ld c,(hl)
+.end:
+; DF i_undoc_2 nop
+
+; E0 i_cpx_i const
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; E0 i_cpx_i live
+  ld hl,Q_OPA1
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; E1 i_sbc_ix const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; E1 i_sbc_ix live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  ld a,(hl)
+  inc hl
+  ld h,(hl)
+  ld l,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; E2 i_undoc_2 nop
+
+; E3 i_undoc_2 nop
+
+; E4 i_cpx_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; E4 i_cpx_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; E5 i_sbc_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; E5 i_sbc_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; E6 i_inc_z const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  inc (hl)
+  ld c,(hl)
+
+.end:
+; E6 i_inc_z live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  inc (hl)
+  ld c,(hl)
+
+.end:
+; E7 i_undoc_2 nop
+
+; E8 i_inx const
+  inc iyh
+  ld c,iyh
+
+.end:
+; E8 i_inx live
+  inc iyh
+  ld c,iyh
+
+.end:
+; E9 i_sbc_i const
+  ld hl,Q_OPA1
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; E9 i_sbc_i live
+  ld hl,Q_OPA1
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; EA main_loop nop
+
+; EB i_undoc_2 nop
+
+; EC i_cpx_a const
+  ld hl,Q_ABS
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; EC i_cpx_a live
+  ld hl,(Q_OPA1)
+  ex af,af'
+  ld a,iyh
+  sub (hl)
+  ld c,a
+  ccf
+  ex af,af'
+
+.end:
+; ED i_sbc_a const
+  ld hl,Q_ABS
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; ED i_sbc_a live
+  ld hl,(Q_OPA1)
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; EE i_inc_a const
+  ld hl,Q_ABS
+  inc (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; EE i_inc_a live
+  ld hl,(Q_OPA1)
+  inc (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; EE i_inc_a nw
+  ld hl,Q_ABS
+  inc (hl)
+  ld c,(hl)
+.end:
+; EE i_inc_a sw
+  ld hl,Q_ABS
+  inc (hl)
+  ld c,(hl)
+  call x_sidw
+.end:
+; EE i_inc_a nw_live
+  ld hl,(Q_OPA1)
+  inc (hl)
+  ld c,(hl)
+.end:
+; EF i_undoc_2 nop
+
+; F0 i_beq br
+  inc c
+  dec c
+  jp z,Q_TGT
+; F1 i_sbc_iy const
+  ld a,Q_OP1
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; F1 i_sbc_iy live
+  ld a,(Q_OPA1)
+  ld l,a
+  ld h,zero_page_msb
+  ld a,iyl
+  add a,(hl)
+  inc l
+  ld h,(hl)
+  ld l,a
+  adc a,h
+  sub l
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; F2 i_undoc_2 nop
+
+; F3 i_undoc_2 nop
+
+; F4 i_undoc_2 nop
+
+; F5 i_sbc_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; F5 i_sbc_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; F6 i_inc_zx const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  inc (hl)
+  ld c,(hl)
+
+.end:
+; F6 i_inc_zx live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld h,zero_page_msb
+  inc (hl)
+  ld c,(hl)
+
+.end:
+; F7 i_undoc_2 nop
+
+; F8 i_sed emul
+  ld de,Q_CUR6
+  jp x_emul
+; F9 i_sbc_ay const
+  ld a,Q_OP1
+  add a,iyl
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; F9 i_sbc_ay live
+  ld a,(Q_OPA1)
+  add a,iyl
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; FA main_loop nop
+
+; FB i_undoc_3 nop
+
+; FC i_undoc_3 nop
+
+; FD i_sbc_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; FD i_sbc_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+.i_sbc:
+  ex af,af'
+  ccf
+  ld a,b
+  sbc a,(hl)
+.sbc_daa:
+  nop
+  ld b,a
+  ld c,a
+  ccf
+  exx
+  jp pe,.adcsbc_v
+  ld e,%00000000
+  exx
+  ex af,af'
+  jp .end
+.adcsbc_v:
+  ld e,%01000000
+  exx
+  ex af,af'
+
+.end:
+; FE i_inc_ax const
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  inc (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; FE i_inc_ax live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  inc (hl)
+  ld c,(hl)
+  ld a,h
+  cp #d4
+  call z,x_sidw
+.end:
+; FE i_inc_ax nw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  inc (hl)
+  ld c,(hl)
+.end:
+; FE i_inc_ax sw
+  ld a,Q_OP1
+  add a,iyh
+  ld l,a
+  ld a,Q_OP2
+  adc a,0
+  ld h,a
+  inc (hl)
+  ld c,(hl)
+  call x_sidw
+.end:
+; FE i_inc_ax nw_live
+  ld a,(Q_OPA1)
+  add a,iyh
+  ld l,a
+  ld a,(Q_OPA1+1)
+  adc a,0
+  ld h,a
+  inc (hl)
+  ld c,(hl)
+.end:
+; FF i_undoc_2 nop
+

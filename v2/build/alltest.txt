@@ -1,0 +1,15 @@
+SANXION7: frames run 2051; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 7 of 9 dumps
+SANXION0: frames run 2051; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 0; skipped halves 0; SID registers as py65 at 8 of 9 dumps
+OCEANLD57: frames run 2054; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 1; SID registers as py65 at 8 of 9 dumps
+OCEANLD50: frames run 2054; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 9 of 9 dumps
+COMMANDO7: frames run 2072; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 8 of 9 dumps
+COMMANDO0: frames run 2072; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 0; skipped halves 0; SID registers as py65 at 9 of 9 dumps
+WARHAWK7: frames run 2072; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 8 of 9 dumps
+WARHAWK0: frames run 2072; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 0; skipped halves 0; SID registers as py65 at 7 of 9 dumps
+CYBERNOI7: frames run 2065; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 6 of 9 dumps
+CYBERNOI0: frames run 2065; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 0; skipped halves 0; SID registers as py65 at 7 of 9 dumps
+CYBERNO27: frames run 2060; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 6 of 9 dumps
+CYBERNO20: frames run 2060; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 0; skipped halves 0; SID registers as py65 at 6 of 9 dumps
+TASK37: frames run 2066; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 3 of 9 dumps
+TASK30: frames run 2066; each 5 s at worst 249 frames (125) and 609 interrupts (305); most due 1; skipped halves 0; SID registers as py65 at 6 of 9 dumps
+done

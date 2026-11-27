@@ -5,6 +5,9 @@
 # (the host's T states at 4 MHz: the UI, the files and the translation)
 # (c) 2026 Cyborg Unicorn Pty Ltd
 #   tools/sxharness.sh [Name ...]      (default: every tune in assets/)
+#   V=2 tools/sxharness.sh ...          SIDXLAT2 (src/sidxlat2.bas): a copy with the file name put in
+#                                       the block at #0F80 itself, as SIDXLAT2.BAS would, and AMSDOS
+#                                       started (BASIC's CALL keeps it; the host starts it as RUN")
 NTC=${NTC:-$(cd "$(dirname "$0")/../.." && pwd)/ntc}
 export PATH=/home/claude/tools/sjasmplus:$PATH
 F=build/sxh; rm -rf $F; mkdir -p $F/A
@@ -27,6 +30,16 @@ import sys; sys.path.insert(0, '$NTC/test'); from ntcrun import amsdos_header
 d = open('assets/$n.sid', 'rb').read(); open('$F/A/$s.SID', 'wb').write(amsdos_header(d, 0) + d)"
 	node tools/sidxlat_ref.js assets/$n.sid $F/$s.ref >/dev/null
 	rm -f $F/A/TUNE.BIN
+	if [ "$V" = 2 ]; then
+		python3 - $s $F/sidxlat.bas <<'PY'
+import sys
+n = sys.argv[1] + '.SID'; s = open('src/sidxlat2.bas').read()
+pk = 'Poke PB + 2, %d\n' % len(n) + ''.join('Poke PB + %d, %d\n' % (3 + i, ord(c)) for i, c in enumerate(n))
+s = s.replace("' ================================================================ the program\nPoke PB, 1\n", "' ================================================================ the program\nPoke PB, 1\n" + pk, 1)
+s = s.replace('Option Org &H1000\n', 'Option Org &H1000\nOption ROM Enable 7\n', 1)   # (the host starts it as RUN" would: no AMSDOS)
+open(sys.argv[2], 'w').write(s)
+PY
+	fi
 	out=$(cd $F && NTC_FILES=$PWD NTC_LIMIT=40000 timeout 3000 python3 $NTC/test/ntcrun.py sidxlat.bas "$s\\n\\nLSL" --platform=cpcfw --ram=128 2>&1)
 	t=$(echo "$out" | grep -o 'T=[0-9]*' | tail -1 | awk -F= '{printf "%.1f s", $2 / 4000000}')
 	if [ -f $F/A/TUNE.BIN ] && python3 -c "import sys; sys.exit(0 if open('$F/A/TUNE.BIN','rb').read()[128:] == open('$F/$s.ref','rb').read() else 1)"; then

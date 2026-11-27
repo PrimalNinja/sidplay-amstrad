@@ -3,14 +3,20 @@
 # tune's file name typed, then the keys (| Return: the song, then L / S for each voice), RAM dumped
 # every 250 frames once it plays; the tempo and the SID's registers against py65's (as
 # tools/tunetest.sh, tools/strictcheck.py), with this layout's symbols (tools/mkplayer.js --static: the same TUNE.BIN)
+# V=2: SIDXLAT2 (SIDXLAT2.BAS, the BASIC loader; the keys after the file name typed at frame $5,
+# once the translation is done, as BASIC asks for them then)
 # (c) 2026 Cyborg Unicorn Pty Ltd
-n=$1; k=$2; m=$3; f=${4:-6000}
+n=$1; k=$2; m=$3; f=${4:-6000}; k2=${5:-2500}
 s=$(echo $n | tr -d '_' | cut -c1-8 | tr a-z A-Z)
 b=build/sx/$s
 [ -f build/tunes/${n}_regs.json ] || python3 tools/siddump.py assets/$n.sid build/tunes/${n}_regs.json 80 >/dev/null
-node tools/mksidxlat.js $b.DSK $s.SID=assets/$n.sid --noplay >/dev/null || exit 1
+node tools/mksidxlat.js $b.DSK $s.SID=assets/$n.sid --noplay $([ "$V" = 2 ] || echo --only1) >/dev/null || exit 1
 node tools/mkplayer.js assets/$n.sid build/tunes/$n.json --static >/dev/null && cp build/CPCSID_layout.sym $b.sym
-K=$(node tools/keys.js 600 8 "$s|" "$k")
+if [ "$V" = 2 ]; then
+	K=$(node tools/keys.js 900 8 "$s|"),$(node tools/keys.js $k2 8 "$k")
+else
+	K=$(node tools/keys.js 600 8 "$s|" "$k")
+fi
 rm -f ${b}_*.ram ${b}_*.png
 timeout 5000 python3 tools/cpcrun.py $b.DSK --model=6128+ --frames=$f --key=$K --wav=$b.wav --shots=$f --dump=$(seq -s, 2000 250 $f) --out=$b >/dev/null 2>&1
 python3 - $b $b.sym build/tunes/${n}_regs.json <<'PY'
@@ -21,6 +27,7 @@ ref = json.load(open(sys.argv[3]))['frames']
 prev = None; worst = 999; match = 0; tot = 0; first = None; cons = 0
 for f in sorted(glob.glob(sys.argv[1] + '_*.ram')):
     b = open(f, 'rb').read(); v = w(b, 'frames_run')
+    if first is None and not (0 < v < 600): continue     # (before the player is there: other bytes)
     if v == 0 or v > 60000: continue
     if first is None: first = f[-9:-4]
     if prev is not None: worst = min(worst, (v - prev) & 0xFFFF)

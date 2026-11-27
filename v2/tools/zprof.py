@@ -3,13 +3,13 @@
 # called as they would be, each instruction's time rounded up to the CPC's microseconds (4T), the
 # microseconds added up by routine (the nearest label below each instruction).
 # (c) 2026 Cyborg Unicorn Pty Ltd
-#   python3 tools/zprof.py dump.ram [thirds=30] [frames=10]
+#   python3 tools/zprof.py dump.ram [thirds=30] [frames=10]     (SYM=its layout's symbols, default build/CPCSID.sym)
 import sys, re, collections, z80
 ram = bytearray(open(sys.argv[1], 'rb').read()[:65536])
 thirds = int(sys.argv[2]) if len(sys.argv) > 2 else 30
 frames = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 syms = {}
-for name, v in re.findall(r'^(\w+): EQU 0x([0-9A-F]+)', open('build/CPCSID.sym').read(), re.M):
+for name, v in re.findall(r'^(\w+): EQU 0x([0-9A-F]+)', open(__import__('os').environ.get('SYM', 'build/CPCSID.sym')).read(), re.M):
     syms[name] = int(v, 16)
 code = sorted((v, k) for k, v in syms.items() if 0x4000 <= v < 0x6000 or 0xD000 <= v < 0xE000)
 import bisect

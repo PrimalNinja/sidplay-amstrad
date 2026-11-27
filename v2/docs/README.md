@@ -21,15 +21,18 @@ heavy tunes (Task III, Cybernoid, Cybernoid II) play at full tempo, all soft too
 
 ## Running it
 
-Any tune, translated on the CPC itself (build/discs/SIDXLAT.DSK, the seven tunes on it; copy
-your own .SID files onto it - with or without an AMSDOS header):
+Any tune, translated on the CPC itself - two versions, each on its own disc with the seven
+tunes (copy your own .SID files on - with or without an AMSDOS header). Both need 128K.
 
-    RUN"SIDXLAT
+    RUN"SIDXLAT2          (build/discs/SIDXLAT2.DSK: Locomotive BASIC asks, NTC translates)
+    RUN"SIDXLAT           (build/discs/SIDXLAT.DSK: all of it in NTC BASIC)
 
-It lists the disc, asks for the .SID file (the .SID can be left off), the song and L or S for
-each voice, translates the tune (see SIDXLAT below), saves TUNE.BIN and plays it.
-RUN"PLAY plays that TUNE.BIN again, with other voices or another song, without translating it
-again. It needs 128K.
+SIDXLAT2: BASIC CATs the disc and asks for the .SID file (the .SID can be left off), CALLs
+SIDXLAT2.BIN to translate it and save TUNE.BIN, then shows the tune's name and author, asks for
+the song and L or S for each voice, and plays it. SIDXLAT: the same in one NTC program (it lists
+the disc with |DIR, which UniDOS answers with "Bad command"; the rest works).
+RUN"PLAY plays the last TUNE.BIN again, with other voices or another song, without translating
+it again.
 
 Or one disc per tune, made on the PC (build/discs/NAME.DSK): on a 6128 Plus (or a 464 Plus with
 a disc drive)
@@ -121,6 +124,20 @@ NPAIRS); +19 the mask (&FF: use &4003's), +20 the song (0: use &4004's); from +2
 
 ## SIDXLAT: the translation on the CPC
 
+Two versions of the same translation:
+
+- SIDXLAT (src/sidxlat.bas): all of it in NTC BASIC, RUN" (it starts the disc ROMs again:
+  Option ROM Enable All). Built at #0040.
+- SIDXLAT2 (src/sidxlat2.bas + src/sidxlat2_loader.bas, SIDXLAT2.BAS): Locomotive BASIC does the
+  asking (CAT, the file, the song, the voices) and the playing; it CALLs SIDXLAT2.BIN, built at
+  #1000 above BASIC's program (MEMORY &EFF), with the file's name in a block at #0F80, and gets
+  back the tune's name, author, songs, addresses there (+0 0 done / 1 failed, +2 the name's
+  length, +3 the name, +32 name, +64 author, +96 songs, +98 default song, +100 load, +102
+  length, +104 init, +106 play). BASIC's LOAD wants 4K free below HIMEM, more than there is, so
+  33 bytes of machine code at #0F00 load SIDXLAT2.BIN and CPCSID.BIN through the firmware (its
+  2K buffer in the screen at #C000). To fit under #A288 (UniDOS's HIMEM) from #1000, its opcode
+  tables and the .SID's header buffer live in the Memory class's pages; it ends at #A018.
+
 src/sidxlat.bas, in NTC BASIC (cpcfw: the firmware kept for the disc), the same steps as
 tools/tunebuild.js without a profile, so its TUNE.BIN is byte for byte tools/sidxlat_ref.js's.
 XTEMPL.BIN (tools/mkxtbin.js) carries the templates and the player's sizes.
@@ -155,7 +172,8 @@ the moment the voices are picked to TUNE.BIN made):
 | Cybernoid | 704 | 13.6 s |
 | Cybernoid II | 844 | 17.2 s |
 
-On the 6128 Plus (Caprice32) Cybernoid II takes about 19 s, the CPC's memory waits included.
+(SIDXLAT2 about a tenth longer: its tables are read from a page.) On the 6128 Plus (Caprice32)
+Cybernoid II takes about 19 s with SIDXLAT, the CPC's memory waits included.
 Then saving TUNE.BIN, loading CPCSID.BIN and TUNE.BIN take the disc's time. On the 6128 Plus
 (Caprice32, tools/sxcpc.sh: SIDXLAT run from its disc, keys typed), the tunes tried play at
 full tempo with the SID registers consistent with py65's at every check.
@@ -201,7 +219,8 @@ PSID only, with a play address, 50 Hz. A tune that doesn't fit round the player 
     node tools/mksynth.js build/synth.inc                 (the unrolled sample loops)
     node tools/mkxlat.js                                  (the translation templates: build/xtempl.json)
     node tools/mkrel.js                                   (CPCSID.BIN, its relocation table, build/player.json)
-    node tools/mksidxlat.js build/discs/SIDXLAT.DSK NAME.SID=tune.sid ...
+    node tools/mksidxlat.js build/discs/SIDXLAT.DSK NAME.SID=tune.sid ... --only1
+    node tools/mksidxlat.js build/discs/SIDXLAT2.DSK NAME.SID=tune.sid ... --only2
                                                           (XTEMPL.BIN, SIDXLAT.BIN - NTC beside this
                                                           project, or NTC=its folder - and the disc)
 
@@ -213,14 +232,16 @@ Checking:
     sh tools/tunetest.sh NAME DISC mask frames            (on the Plus in Caprice32)
     sh tools/alltest.sh                                   (every tune, all soft and all lazy)
     python3 tools/zprof.py dump.ram                       (where the Z80's time goes, pip z80)
-    tools/sxharness.sh [NAME ...]                         (SIDXLAT's TUNE.BIN against the reference, NTC's test host)
-    tools/sxcpc.sh NAME keys mask frames                  (SIDXLAT from its disc on the Plus in Caprice32)
+    tools/sxharness.sh [NAME ...]                         (SIDXLAT's TUNE.BIN against the reference, NTC's test host;
+                                                          V=2: SIDXLAT2's)
+    tools/sxcpc.sh NAME keys mask frames [keysframe]      (SIDXLAT from its disc on the Plus in Caprice32; V=2: SIDXLAT2)
 
 ## Files
 
 - src/cpcsid.asm - the player (and its stub, relocator and loader)
 - src/xrt.asm - the translated tune's run time (x_exec, the map, RTS, the SID writes, the hand over)
 - src/sidxlat.bas - SIDXLAT, the translator on the CPC (NTC BASIC); src/play.bas - PLAY.BAS
+- src/sidxlat2.bas, src/sidxlat2_loader.bas - SIDXLAT2: the translation CALLed from BASIC, and the BASIC
 - src/m6510.asm - Simon Owen's 6510 emulation (SID Player v1.4, http://simonowen.com/sam/sidplay/), the SAM parts taken out
 - tools/mkxlat.js - the translation templates, from Simon's handlers
 - tools/sid2z80.js - the translator (walk, emit, the map)

@@ -5,12 +5,15 @@
 // RELOC in CPCSID.BIN), build/CPCSID.BIN, and build/player.json (the places as assembled, the
 // sizes and where things are, for tools/mkplayer.js and SIDXLAT on the CPC). Checks itself: three
 // other layouts assembled for real must equal the relocated player byte for byte.
+// NEXT=1: the ZX Spectrum Next's player (src/cpcsid.asm with NEXT defined): build/reloc_next.bin,
+// build/NEXTSID.BIN, build/player_next.json.
 // (c) 2026 Cyborg Unicorn Pty Ltd
-//   node tools/mkrel.js
+//   node tools/mkrel.js          NEXT=1 node tools/mkrel.js
 'use strict';
 var fs = require('fs'), cp = require('child_process'), path = require('path');
 var ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'build');
 var SJ = process.env.SJASMPLUS || '/home/claude/tools/sjasmplus/sjasmplus';
+var NX = !!process.env.NEXT, NAME = NX ? 'NEXTSID' : 'CPCSID', RELF = NX ? 'reloc_next' : 'reloc', DEF = NX ? ' -DNEXT' : '';
 // the places, in the header's order: name, as assembled, its unit (256 for an address: the header
 // has its high byte)
 var P = [['CODE_RUN', 0x4100, 256], ['TAB_PG', 0x7A, 1], ['NOISEPAGE', 0xA0, 1], ['RING_PG', 0xE0, 1], ['LVLNOW', 0x3E, 1],
@@ -19,12 +22,12 @@ function asm(vals) {
 	fs.writeFileSync(path.join(B, 'layout.inc'), '; tools/mkrel.js\n            define  LAYOUT\n' + P.map(function (p, i) {
 		return p[0] + ' '.repeat(12 - p[0].length) + 'equ     #' + vals[i].toString(16);
 	}).join('\n') + '\n');
-	cp.execSync(SJ + ' --nologo --msg=err --outprefix=build/ --sym=build/CPCSID.sym src/cpcsid.asm', { cwd: ROOT, stdio: 'inherit' });
+	cp.execSync(SJ + ' --nologo --msg=err' + DEF + ' --outprefix=build/ --sym=build/' + NAME + '.sym src/cpcsid.asm', { cwd: ROOT, stdio: 'inherit' });
 	var sym = {};
-	fs.readFileSync(path.join(B, 'CPCSID.sym'), 'latin1').split('\n').forEach(function (l) { var m = /^(\w+): EQU 0x([0-9A-F]+)/.exec(l); if (m) sym[m[1]] = parseInt(m[2], 16); });
-	return { bin: fs.readFileSync(path.join(B, 'CPCSID.BIN')), sym: sym };
+	fs.readFileSync(path.join(B, NAME + '.sym'), 'latin1').split('\n').forEach(function (l) { var m = /^(\w+): EQU 0x([0-9A-F]+)/.exec(l); if (m) sym[m[1]] = parseInt(m[2], 16); });
+	return { bin: fs.readFileSync(path.join(B, NAME + '.BIN')), sym: sym };
 }
-if (!fs.existsSync(path.join(B, 'reloc.bin'))) fs.writeFileSync(path.join(B, 'reloc.bin'), Buffer.from([0xFF]));
+if (!fs.existsSync(path.join(B, RELF + '.bin'))) fs.writeFileSync(path.join(B, RELF + '.bin'), Buffer.from([0xFF]));
 var base = P.map(function (p) { return p[1]; });
 var A = asm(base), RELOC = A.sym.RELOC - 0x4000, RELEND = 0x2000;          // (the table's own bytes: RELOC-&5FFF)
 var groups = {};
@@ -46,11 +49,11 @@ Object.keys(groups).sort().forEach(function (key) {
 });
 tab.push(0xFF);
 if (tab.length > RELEND - RELOC) throw new Error('the relocation table is ' + tab.length + ' bytes: more than its ' + (RELEND - RELOC));
-fs.writeFileSync(path.join(B, 'reloc.bin'), Buffer.from(tab));
-fs.writeFileSync(path.join(B, 'reloc.json'), JSON.stringify(Object.keys(groups).sort().map(function (key) { var ik = key.split(',').map(Number); return [ik[0], ik[1], groups[key]]; })));
+fs.writeFileSync(path.join(B, RELF + '.bin'), Buffer.from(tab));
+fs.writeFileSync(path.join(B, RELF + '.json'), JSON.stringify(Object.keys(groups).sort().map(function (key) { var ik = key.split(',').map(Number); return [ik[0], ik[1], groups[key]]; })));
 // the player as it goes on the disc, and the check
 A = asm(base);
-var player = fs.readFileSync(path.join(B, 'CPCSID.BIN')), psym = A.sym;
+var player = fs.readFileSync(path.join(B, NAME + '.BIN')), psym = A.sym;
 function relocate(img, vals) {
 	var o = Buffer.from(img);
 	Object.keys(groups).forEach(function (key) {
@@ -67,11 +70,12 @@ function relocate(img, vals) {
 asm(base);                                                                   // (build/CPCSID.BIN, .sym as assembled)
 fs.writeFileSync(path.join(B, 'layout.inc'), '; (the default layout)\n');
 var off = function (n) { return psym[n] - base[0]; };
-fs.writeFileSync(path.join(B, 'player.json'), JSON.stringify({
+fs.writeFileSync(path.join(B, NX ? 'player_next.json' : 'player.json'), JSON.stringify({
+	machine: NX ? 'next' : 'cpc', ring_pages: NX ? 7 : 13, hdr_rate: psym.HDR_RATE,
 	places: P.map(function (p) { return [p[0], p[1], p[2]]; }),
 	code_len: psym.code_len, asic_len: psym.asic_len, asic_stage: psym.asic_stage, m6510_len: psym.m6510_len, tables_len: psym.tables_len,
 	m6510_end: psym.m6510_end, tunefile: psym.TUNEFILE, hdrsize: psym.HDRSIZE, hdr_places: psym.HDR_PLACES, hdr_moves: psym.HDR_MOVES, hdr_mask: psym.HDR_MASK, hdr_song: psym.HDR_SONG,
 	x_sidw: off('x_sidw'), x_rts: off('x_rts'), x_jmpde: off('x_jmpde'), x_emul: off('x_emul')
 }, null, 1));
 var n = 0; Object.keys(groups).forEach(function (k) { n += groups[k].length; });
-console.log('mkrel: ' + n + ' references to ' + P.length + ' places in ' + Object.keys(groups).length + ' groups, a ' + tab.length + ' byte table; relocated = assembled for 3 other layouts');
+console.log('mkrel: ' + NAME + ': ' + n + ' references to ' + P.length + ' places in ' + Object.keys(groups).length + ' groups, a ' + tab.length + ' byte table; relocated = assembled for 3 other layouts');

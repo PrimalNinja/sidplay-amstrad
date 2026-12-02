@@ -228,7 +228,9 @@ if (require.main === module) {
 		fs.writeFileSync(tf, tables());
 		fs.writeFileSync(require('path').join(require('path').dirname(tf), 'tables.inc'),
 			'; made by tools/sidmodel.js\nKSTEP EQU ' + KSTEP + '\nenv_inc: dw ' + T.INC.join(',') + '\n' +
-			'recip:\n' + T.RECIP.map(function (v, i) { return (i % 16 ? ',' : (i ? '\n' : '') + '            dw ') + v; }).join('') + '\n');
+			'            ifndef  NEXT\nrecip:\n' + T.RECIP.map(function (v, i) { return (i % 16 ? ',' : (i ? '\n' : '') + '            dw ') + v; }).join('') + '\n            else\n' +
+			'; the Next (its AY at 1.75MHz: 1862495 / F)\nrecip_next:\n' +
+			T.RECIP.map(function (v, i) { return (i % 16 ? ',' : (i ? '\n' : '') + '            dw ') + Math.round(1862495 / 64 * 64 / (512 + i + 0.5)); }).join('') + '\n            endif\n');
 		console.log('tables: ' + tables().length + ' bytes, KSTEP ' + KSTEP); process.exit(0);
 	}
 	var D = JSON.parse(fs.readFileSync(a[0], 'utf8'));

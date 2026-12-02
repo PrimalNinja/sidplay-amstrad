@@ -1,7 +1,10 @@
 ' SIDXLAT2 - SIDXLAT's translation (src/sidxlat.bas), CALLed from Locomotive BASIC: SIDXLAT2.BAS
-' (src/sidxlat2_loader.bas) lists the disc, asks for the .SID file, puts its name in the block at
-' #0F80 and CALLs this; this translates the tune and saves TUNE.BIN, puts what the .SID's header
-' says in the block, and returns. BASIC then asks for the song and the voices and plays it.
+' (src/sidxlat2_loader.bas) lists the disc, asks for the .SID file, loads XTEMPL.BIN and the .SID
+' into the second 64K (gate array &C4 and &C5, at #4000) with its own small loader, puts the
+' .SID's name and length in the block at #0F80 and CALLs this; this translates the tune, leaves
+' TUNE.BIN in main RAM at #4000 (its length in the block), puts what the .SID's header says in the
+' block, and returns. BASIC saves TUNE.BIN, asks for the song, the voices and the rate, and plays it.
+' This makes no disc calls itself: every file goes through SIDXLAT2.BAS's loader.
 ' The same steps as tools/tunebuild.js (static), so TUNE.BIN is byte for byte
 ' tools/sidxlat_ref.js's (and SIDXLAT's).
 ' (c) 2026 Cyborg Unicorn Pty Ltd
@@ -9,7 +12,7 @@
 ' The block at #0F80 (BASIC: MEMORY &F7F): +0 0 done, 1 failed (the reason printed); +2 the
 ' file name's length, +3 the name; back: +32 the tune's name, +64 its author (32 each, 0 ended
 ' when shorter), +96 songs, +98 the default song, +100 load address, +102 length, +104 init,
-' +106 play (words).
+' +106 play, +108 TUNE.BIN's length (words); in: +110 the .SID file's length.
 '
 ' Memory: this program and its arrays round the window (#4000-#7FFF), where the Memory class's
 ' pages come in: TUNE.BIN being made, XTEMPL.BIN, the flags (a byte for each byte of the tune:
@@ -46,6 +49,7 @@ Dim nsp As Integer, nI As Integer, FIA As Integer, FSTK As Integer, FTC As Integ
 Const FUS = &H7F00                      ' (in the flags' page) the pages taken
 Const FSA = &H7D00                      ' (in the flags' page) the stubs' 6502 addresses
 Const FTOP = &H7800                     ' the walk's stack and the list end below the tables
+Dim PG(4) As Integer, pS As Integer, SFB As Long, sl As Integer, dst As Integer
 Dim PA(1) As Integer, pT As Integer, pX As Integer, pF As Integer   ' the pages: Z80 addresses, TUNE.BIN, XTEMPL.BIN, the flags
 Dim FB As Long, XB As Long, TFB As Long ' far pointers: the flags, XTEMPL.BIN, the tune in TUNE.BIN
 Dim PAB(1) As Long, PTB As Long         ' the pages' far pointers: the Z80 addresses, TUNE.BIN
@@ -743,20 +747,41 @@ End Sub
 ' ================================================================ the program
 Poke PB, 1
 If Memory.Pages() < 5 Then Fail "this needs a 6128 (128K)"
-pT = Memory.AllocPage(Memory.TypeUser)
-pX = Memory.AllocPage(Memory.TypeUser)
-pF = Memory.AllocPage(Memory.TypeUser)
-PA(0) = Memory.AllocPage(Memory.TypeUser)
-PA(1) = Memory.AllocPage(Memory.TypeUser)
-If pT = 0 Or pX = 0 Or pF = 0 Or PA(0) = 0 Or PA(1) = 0 Then Fail "not enough RAM pages free"
+' the file's name, from BASIC
+f = ""
+For i = 1 To Peek(PB + 2)
+	f = f & Chr$(Peek(PB + 2 + i))
+Next
+If f = "" Then Fail "no file name"
+' five pages; XTEMPL.BIN and the .SID are in two of them already (SIDXLAT2.BAS loaded them):
+' those found by what they start with, the rest TUNE.BIN's, the flags' and the Z80 addresses'
+pX = 0 : pS = 0
+For i = 0 To 4
+	PG(i) = Memory.AllocPage(Memory.TypeUser)
+	If PG(i) = 0 Then Fail "not enough RAM pages free"
+	SFB = CLng(PG(i)) * 65536 + &H4000
+	a = Memory.ReadByte(SFB) : o = Memory.ReadByte(SFB + 1)
+	If a = 88 And o = 84 Then pX = PG(i)
+	If (a = 80 Or a = 82) And o = 83 And Memory.ReadByte(SFB + 3) = 68 Then pS = PG(i)
+Next
+If pX = 0 Then Fail "XTEMPL.BIN did not load"
+If pS = 0 Then Fail f & " is not a SID tune"
+k = 0
+For i = 0 To 4
+	If PG(i) <> pX And PG(i) <> pS Then
+		If k = 0 Then pT = PG(i)
+		If k = 1 Then pF = PG(i)
+		If k = 2 Then PA(0) = PG(i)
+		k = k + 1
+	End If
+Next
+PA(1) = pS                              ' (the .SID's page: free once the tune is out of it)
 XB = CLng(pX) * 65536 + &H4000
 FB = CLng(pF) * 65536 + &H4000
+SFB = CLng(pS) * 65536 + &H4000
 
 ' XTEMPL.BIN: the player's sizes and where its run time is, each opcode's entry, the templates
 r = Memory.SelectPage(pX)
-r = FileSystem.Load("XTEMPL.BIN", TB, &H4000)
-If r < 0 Then Fail "XTEMPL.BIN is not on this disc"
-If Peek(TB) <> 88 Or Peek(TB + 1) <> 84 Then Fail "XTEMPL.BIN is not the templates"
 codeLen = Deek(TB + 4) : asicLen = Deek(TB + 6) : asicStage = Deek(TB + 8) : m65Len = Deek(TB + 10)
 tabLen = Deek(TB + 12) : m65End = Deek(TB + 14) : tuneFile = Deek(TB + 16) : hs = Deek(TB + 18)
 hdrPlaces = Deek(TB + 20) : hdrMoves = Deek(TB + 22) : hdrMask = Deek(TB + 24) : hdrSong = Deek(TB + 26)
@@ -770,42 +795,33 @@ For i = 0 To 255
 	Memory.WriteByte FB + (FOI - TB) + i, Peek(TB + a + 2) + Peek(TB + a + 3) * 4 + Peek(TB + a + 4) * 8
 Next
 
-' the file's name, from BASIC
-f = ""
-For i = 1 To Peek(PB + 2)
-	f = f & Chr$(Peek(PB + 2 + i))
-Next
-If f = "" Then Fail "no file name"
-
-' the .SID file: its header (into XTEMPL.BIN's page, after it), then the tune straight into
-' TUNE.BIN's page after the header
-j = FileSystem.Open(f, FileSystem.ForReadRaw)
-If j < 0 Then Fail f & " is not there"
-r = FileSystem.Read(j, XH + 0, &H76)
-If r <> &H76 Or (Peek(XH + 0) <> 80 And Peek(XH + 0) <> 82) Or Peek(XH + 1) <> 83 Or Peek(XH + 3) <> 68 Then Fail f & " is not a SID tune"
+' the .SID file (in its page): its header (into XTEMPL.BIN's page, after it), then the tune into
+' TUNE.BIN's page after TUNE.BIN's header
+sl = Deek(PB + 110)
+If U(sl) < &H7E Or U(sl) > 16384 Then Fail f & " is not a SID tune"
+r = Memory.Copy(SFB, XB + (XH - TB), 128)
 doff = Peek(XH + 6) * 256 + Peek(XH + 7)
-If doff > &H76 Then r = FileSystem.Read(j, XH + &H76, doff - &H76)
+If doff > &H7C Then Fail f & " is not a SID tune"
+dst = doff
 load = Peek(XH + 8) * 256 + Peek(XH + 9)
 init = Peek(XH + 10) * 256 + Peek(XH + 11)
 play = Peek(XH + 12) * 256 + Peek(XH + 13)
 songs = Peek(XH + 14) * 256 + Peek(XH + 15)
 start = Peek(XH + 16) * 256 + Peek(XH + 17)
 If load = 0 Then
-	r = FileSystem.Read(j, XH + 126, 2)
-	load = Peek(XH + 126) + Peek(XH + 127) * 256
+	load = Peek(XH + doff) + Peek(XH + doff + 1) * 256
+	dst = doff + 2
 End If
 If init = 0 Then init = load
 ' what the header says, for BASIC
 For i = 0 To 63
 	Poke PB + 32 + i, Peek(XH + &H16 + i)
 Next
-r = Memory.SelectPage(pT)
-tlen = FileSystem.Read(j, TB + hs, MAXT)
-If tlen = MAXT Then
-	If FileSystem.ReadByte(j) >= 0 Then Fail "the tune is too long"
-End If
-r = FileSystem.Close(j)
+tlen = sl - dst
 If tlen <= 0 Then Fail "the tune is empty"
+If tlen > MAXT Then Fail "the tune is too long"
+r = Memory.SelectPage(pT)
+r = Memory.Copy(SFB + dst, CLng(pT) * 65536 + TB + hs, tlen)
 Doke PB + 96, songs : Doke PB + 98, start : Doke PB + 100, load : Doke PB + 102, tlen
 Doke PB + 104, init : Doke PB + 106, play
 TFB = CLng(pT) * 65536 + &H4000 + hs
@@ -930,9 +946,8 @@ For i = 1 To nops
 	j = j + 1
 Next
 
-' ---- TUNE.BIN
-Print "Saving TUNE.BIN"
-r = FileSystem.Save("TUNE.BIN", TB, hs + tlen + xlen)
-If r < 0 Then Fail "TUNE.BIN was not saved"
+' ---- TUNE.BIN: in main RAM at #4000 for BASIC to save
+Doke PB + 108, hs + tlen + xlen
+If pT <> 1 Then r = Memory.Copy(CLng(pT) * 65536 + &H4000, CLng(1) * 65536 + &H4000, hs + tlen + xlen)
 Poke PB, 0
 End

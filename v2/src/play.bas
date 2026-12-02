@@ -3,14 +3,18 @@
 20 PRINT"CPC SID - 6128 Plus, DMA":PRINT"TUNE.BIN, as SIDXLAT made it":PRINT
 30 PRINT"Each SID voice can be:"
 40 PRINT" L lazy - an AY tone or noise channel"
-50 PRINT" S soft - its wave made by DMA, 7812Hz"
+50 PRINT" S soft - its wave made by DMA"
 60 PRINT:m=0
 70 FOR v=1 TO 3
 80 PRINT"Voice";v;"(L/S)? ";
 90 a$=UPPER$(INKEY$):IF a$<>"L" AND a$<>"S" THEN 90
 100 PRINT a$:IF a$="S" THEN m=m+2^(v-1)
 110 NEXT
+115 PRINT"Rate: 1) 7812Hz 2) 15625Hz ";:GOSUB 200
 120 s=0:PRINT"Song (Return for the tune's own)";:INPUT s$:IF s$<>"" THEN s=VAL(s$)
 130 PRINT:PRINT"Playing - reset to stop"
 140 MEMORY &3FFF:LOAD"CPCSID.BIN",&4000
-150 POKE &4003,m:POKE &4004,s:CALL &4000
+150 POKE &4003,m:POKE &4004,s:POKE &4006,r:CALL &4000
+200 a$=INKEY$:IF a$<>"1" AND a$<>"2" THEN 200
+210 PRINT a$:r=VAL(a$)-1:IF r=1 AND m<>0 AND m<>1 AND m<>2 AND m<>4 THEN PRINT"(2-3 S at 15625Hz: too slow at 4MHz)"
+220 RETURN

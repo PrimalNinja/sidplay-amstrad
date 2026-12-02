@@ -9,7 +9,12 @@
 'use strict';
 var fs = require('fs'), path = require('path');
 var X = require('./sid2z80.js');
-var PL = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'build', 'player.json')));
+var PLS = {};
+function player(m) {
+	// the player's sizes and where its run time is (tools/mkrel.js): the CPC's, or the Next's
+	m = m || 'cpc';
+	return PLS[m] || (PLS[m] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'build', m == 'next' ? 'player_next.json' : 'player.json'))));
+}
 
 function hex(n, w) { return n.toString(16).toUpperCase().padStart(w || 4, '0'); }
 function readSid(file) {
@@ -36,6 +41,7 @@ function staticPages(mem, ins, load, end) {
 
 function build(sidf, opts) {
 	opts = opts || {};
+	var PL = player(opts.machine);
 	var S = readSid(sidf), mem = new Uint8Array(65536);
 	mem.set(S.data, S.load);
 	function prof(f) { f = opts.profile ? opts.profile + f : null; return f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : null; }
@@ -67,7 +73,7 @@ function build(sidf, opts) {
 	}
 	var V = {};
 	V.TAB_PG = place('the tables', PL.tables_len >> 8, 0x7A, 1);
-	V.RING_PG = place('the rings', 13, 0xE0, 1);                    // (from &xxFE of its page to +12's vectors)
+	V.RING_PG = place('the rings', PL.ring_pages || 13, 0xE0, 1);    // (the CPC: from &xxFE of its page to +12's vectors; the Next: 7)
 	V.NOISEPAGE = place('the noise table', 8, 0xA0, 8);
 	V.CODE_RUN = place('the code', (PL.code_len + 255) >> 8, 0x41, 1) * 256;
 	V.XCODE = place('the translated tune', (xlen + 255) >> 8, 0x10, 1) * 256;
@@ -112,4 +118,4 @@ function build(sidf, opts) {
 	order.forEach(function (o, i) { var q = PL.hdr_moves + i * 6; h.writeUInt16LE(o[0], q); h.writeUInt16LE(o[1], q + 2); h.writeUInt16LE(o[2], q + 4); });
 	return { tune: Buffer.concat([h, S.data, xb]), sid: S, V: V, vals: vals, order: order, ins: ins, xaddr: xaddr, pairs: pairs, xcodeLen: xcodeLen, PL: PL, tunePages: tunePages };
 }
-module.exports = { build: build, readSid: readSid, staticPages: staticPages, hex: hex };
+module.exports = { build: build, readSid: readSid, staticPages: staticPages, hex: hex, player: player };

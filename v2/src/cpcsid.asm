@@ -19,7 +19,8 @@
 ;   (the relocation table: tools/mkrel.js), then moves each part to its place.
 ;
 ; The DMA: three rings (AY registers 8, 9, 10), each 192 x (LOAD R,volume then a slot): one
-; sample every two scan lines (7812.5 Hz), three thirds of 64. Every channel's volume is written
+; sample every two scan lines (7812.5 Hz), three thirds of 64 (&4006 = 1 with one soft voice:
+; 15625 Hz, a LOAD every line, 127 a third and its flags - see vhalf). Every channel's volume is written
 ;  each sample for soft voices' channels (the wave x level, to the AY's nearest step); a lazy
 ; channel's ring loads its envelope's volume at entries 0 and 32 of a third.
 ; Ring 0's slots carry the lazy voices' tone periods, the noise period and the mixer (LOAD R,v in
@@ -68,14 +69,28 @@ XPAIRS      equ     XCODE
 HDR_PLACES  equ     10
 HDR_MASK    equ     19              ; (#FF: the mask POKEd at &4003)
 HDR_SONG    equ     20              ; (0: the song POKEd at &4004)
+HDR_RATE    equ     21              ; (0: the rate POKEd at &4006; 1 7812.5 Hz, 2 15625 Hz)
 HDR_MOVES   equ     24
 HDRSIZE     equ     #50
-RELOC       equ     #5C40           ; the relocation table (tools/mkrel.js), to &5FFF
+RELOC       equ     #5DA0           ; the relocation table (tools/mkrel.js), to &5FFF
+            ifdef   NEXT
+; the Next: RING_PG's 7 pages - the DAC's ring (1024 samples, the zxnDMA streams it to the DAC at
+; 15625 Hz), the voices' half planes (64 samples' AY-volume steps at every other byte: the CPC's
+; loops write them), the DAC's level for each step, the IM2 vector
+DACRING     equ     RING_PG * 256
+PLANES      equ     (RING_PG + 4) * 256 ; voice 0 at +0, 1 at +#80, 2 at +#100
+DACLV       equ     (RING_PG + 5) * 256 + #80
+IM2T        equ     RING_PG + 5     ; (the vector's low byte at +#FF, its high byte at the next page's 0)
+LEADN       equ     768             ; samples made ahead of the DMA
+            else
 RING0       equ     RING_PG * 256 + #FE
 RING1       equ     RING0 + #400
 RING2       equ     RING0 + #800
 THIRDS      equ     RING_PG + 1     ; ring 0's first third's page (+4 ring 1, +8 ring 2)
 IM2T        equ     RING_PG + 12
+vq_scr      equ     (RING_PG + 4) * 256     ; 15625 Hz: the second half's odd samples made here first
+                                            ; (128 bytes of the gap below ring 1: it starts at &xxFE)
+            endif
 TRIPAGE     equ     TAB_PG
 ENVVOL      equ     TAB_PG + 1      ; +1 the triangle's
 EXPSH       equ     TAB_PG + 3
@@ -109,6 +124,29 @@ V_STILL     equ     25              ; 1: its envelope at its floor, nothing to t
             db      0               ; &4003 the mask
             db      0               ; &4004 the song (0: the tune's own)
             db      1               ; &4005 1: the border red while the interrupt works
+            db      0               ; &4006 the soft voices' rate: 0 7812.5 Hz, 1 15625 Hz
+            ifdef   NEXT
+            db      0               ; &4007
+st_pages:   db      0, 0, 0, 0, 0, 0, 0, 0  ; &4008 the Next: each MMU slot's 8K page (SIDXLAT puts them)
+stub:
+            ; the Next: TUNE.BIN and this image already in the pages SIDXLAT filled (TUNE.BIN at
+            ; &0200, this at &4000 - its slot 2, already in): the eight slots mapped to them
+            di
+            ld      sp, #4100
+            ld      hl, st_pages
+            ld      e, #50
+st_mmu:
+            ld      bc, #243B
+            out     (c), e
+            ld      b, #25
+            ld      a, (hl)
+            out     (c), a
+            inc     hl
+            inc     e
+            ld      a, e
+            cp      #58
+            jr      c, st_mmu
+            else
 stub:
             ; TUNE.BIN loaded by the firmware (still there: CALLed from BASIC), its 2K buffer at
             ; &7000 (free in CPCSID.BIN as loaded: after the 6510 emulation's image)
@@ -125,6 +163,7 @@ stub:
             ret     nc
             di
             ld      sp, #4100       ; (its own page: &0F00 is in TUNE.BIN as loaded, not moved yet)
+            endif
             ; the player's references moved to where things run: each group of the table is a place
             ; (0-8), how many times its change to add, then its count and the bytes' offsets from &4000
             ld      hl, RELOC
@@ -226,6 +265,14 @@ st_s:
             ld      (cfg_song), a
             ld      a, (#4005)
             ld      (cfg_border), a
+            ld      a, (TUNEFILE + HDR_RATE)    ; the header's rate (1 7812.5, 2 15625), else &4006
+            or      a
+            jr      nz, st_r
+            ld      a, (#4006)
+            inc     a
+st_r:
+            dec     a
+            ld      (cfg_rate), a
             ld      hl, (st_init)
             ld      (tune_init), hl
             ld      hl, (st_play)
@@ -233,12 +280,14 @@ st_s:
             ld      a, (st_def)
             ld      (tune_def), a
             jp      start
+            ifndef  NEXT
 st_name:    db      "TUNE.BIN"
+            endif
 st_init:    dw      0
 st_play:    dw      0
 st_def:     db      0
 rl_base:    db      #41, #7A, #A0, #E0, #3E, #30, #0A, #10, 1   ; (the places as assembled: plain numbers, so nothing moves them)
-            assert  $ <= #40F0              ; (&40F0-&40FF: the stub's stack)
+            assert  $ <= #40FC              ; (&40FC-&40FF: the stub's stack - two pushes deep, in rl_ent)
 
 ; ---- the player (as loaded at &4100, run at CODE_RUN) ----
             org     #4100
@@ -248,6 +297,7 @@ code_run:
 cfg_mask:   db      0
 cfg_song:   db      0               ; 0 the tune's own
 cfg_border: db      1               ; 1 the border red while the interrupt works
+cfg_rate:   db      0               ; 1: 15625 Hz (the soft voices' samples every line)
 tune_init:  dw      0
 tune_play:  dw      0
 tune_def:   db      0
@@ -255,12 +305,29 @@ tune_def:   db      0
 start:
             di
             ld      sp, #0F00
+            ld      a, (cfg_border)
+            ld      (border), a
+            ifdef   NEXT
+            ; the Next: 28MHz, the DACs and TurboSound on, the border black, the first AY chosen
+            ld      a, 7
+            ld      e, 3
+            call    nreg
+            ld      a, 8
+            call    nreg_rd
+            or      %00001010
+            ld      e, a
+            ld      a, 8
+            call    nreg
+            xor     a
+            out     (#FE), a
+            ld      bc, #FFFD
+            ld      a, #FF
+            out     (c), a
+            else
             ld      bc, #7F8D       ; both ROMs off: the 6502 sees RAM everywhere (mode 1)
             out     (c), c
             ld      bc, #7FC0       ; the main 64K
             out     (c), c
-            ld      a, (cfg_border)
-            ld      (border), a
             ld      bc, #7F00       ; pens 0-3 black: the screen's RAM is the 6510's and the rings'
 pens:
             out     (c), c
@@ -270,6 +337,7 @@ pens:
             ld      a, c
             cp      4
             jr      c, pens
+            endif
             ld      hl, 0           ; the 6502's zero page and stack cleared
             ld      de, 1
             ld      bc, #1FF
@@ -346,6 +414,21 @@ st_song:
             call    x_exec          ; (the translated tune)
             ; the AY quiet, the rings made, all three thirds filled, the DMA on
             call    psg_quiet
+            ifdef   NEXT
+            call    mk_next         ; the planes and the DAC's ring silent, the DAC's levels
+            ld      hl, isr
+            ld      a, l
+            ld      (IM2T * 256 + #FF), a
+            ld      a, h
+            ld      ((IM2T + 1) * 256), a
+            ld      a, IM2T
+            ld      i, a
+            im      2
+            call    ASICCODE        ; the zxnDMA streaming the ring to the DAC
+            call    nfill
+            ei
+            jr      main
+            else
             call    mk_rings
             xor     a
             ld      (third), a
@@ -363,6 +446,7 @@ st_song:
             im      2
             call    ASICCODE
             ei
+            endif
 ; the main loop: the frames the interrupt says are due (the tune's player and the voices set),
 ; with the interrupts on - a fill can come in at any time
 main:
@@ -396,7 +480,11 @@ isr:
             push    hl
             push    ix
             push    iy
+            ifdef   NEXT
+            call    nfill
+            else
             call    fill
+            endif
             pop     iy
             pop     ix
             pop     hl
@@ -406,6 +494,201 @@ isr:
             ei
             reti
 
+            ifdef   NEXT
+; ---- nfill (the Next): from the ULA's interrupt (50 a second) - halves of 64 samples made
+; until LEADN samples are ahead of the zxnDMA's place in the DAC's ring ----
+nfill:
+            ld      hl, (fills)
+            inc     hl
+            ld      (fills), hl
+            ld      a, (border)
+            or      a
+            jr      z, nf_lp
+            ld      a, 2
+            out     (#FE), a        ; (the border red while it works)
+nf_lp:
+            call    dma_pos
+            ex      de, hl
+            ld      hl, (wpos)
+            or      a
+            sbc     hl, de
+            ld      a, h
+            and     3
+            ld      h, a            ; ahead: what is made and not yet played (0-1023)
+            push    hl
+            ld      bc, 960
+            or      a
+            sbc     hl, bc
+            pop     hl
+            jr      c, nf_ok
+            ; (more than is ever made ahead: the DMA got past what was made - start again from it)
+            ld      hl, 63
+            add     hl, de
+            ld      a, l
+            and     #C0
+            ld      l, a
+            ld      a, h
+            and     3
+            ld      h, a
+            ld      (wpos), hl
+            jr      nf_lp
+nf_ok:
+            ld      de, LEADN
+            or      a
+            sbc     hl, de
+            jr      nc, nf_done
+            call    nhalf
+            jr      nf_lp
+nf_done:
+            ld      a, (border)
+            or      a
+            ret     z
+            xor     a
+            out     (#FE), a
+            ret
+; dma_pos: HL = the zxnDMA's place in the DAC's ring (0-1023): its port A address, read back
+dma_pos:
+            ld      a, #A7          ; the read sequence (the mask: port A's address, low and high)
+            out     (#6B), a
+            in      a, (#6B)
+            ld      l, a
+            in      a, (#6B)
+            sub     high DACRING
+            and     3
+            ld      h, a
+            ret
+
+; nhalf: a half (64 samples, 4.1 ms): the frames due counted, each voice's envelope ticked and
+; its half made (a soft voice: its plane, both passes; a lazy voice: its AY volume), the planes
+; mixed into the DAC's ring at wpos
+nhalf:
+            ld      hl, (frame_acc) ; 128 a half; a frame each 625 (312.5 samples x 2)
+            ld      de, 128
+            add     hl, de
+nh_fr:
+            ld      de, 625
+            or      a
+            sbc     hl, de
+            jr      c, nh_nofr
+            ld      a, (frames_due) ; (at most 4 due: a tune too heavy plays slower)
+            cp      4
+            jr      nc, nh_fr
+            inc     a
+            ld      (frames_due), a
+            jr      nh_fr
+nh_nofr:
+            add     hl, de
+            ld      (frame_acc), hl
+            ld      ix, VX
+            ld      iy, PLANES
+            ld      a, (cfg_mask)
+            ld      (mbits), a
+            ld      b, 3
+nh_v:
+            push    bc
+            call    tick_v
+            ld      a, (mbits)
+            rrca
+            ld      (mbits), a
+            jr      nc, nh_lazy
+            call    vhalf
+            jr      nh_next
+nh_lazy:
+            ld      a, (ix+V_NUM)
+            add     a, 8
+            ld      c, (ix+V_LAZYV)
+            call    psg
+nh_next:
+            pop     bc
+            ld      de, 32
+            add     ix, de
+            ld      de, #80
+            add     iy, de
+            djnz    nh_v
+            ; the mix: each sample, the three planes' steps (0-15) through the DAC's levels, added
+            ; (a lazy voice's plane is all 0: level 0)
+            ld      hl, (wpos)
+            ld      de, DACRING
+            add     hl, de
+            ex      de, hl
+            ld      hl, PLANES
+            ld      b, high DACLV
+            ld      a, 64
+            ld      ixl, a
+nh_mx:
+            ld      a, (hl)
+            or      #80
+            ld      c, a
+            ld      a, (bc)
+            ld      (de), a
+            set     7, l
+            ld      a, (hl)
+            or      #80
+            ld      c, a
+            ld      a, (bc)
+            ex      de, hl
+            add     a, (hl)
+            ld      (hl), a
+            ex      de, hl
+            res     7, l
+            inc     h
+            ld      a, (hl)
+            or      #80
+            ld      c, a
+            ld      a, (bc)
+            ex      de, hl
+            add     a, (hl)
+            ld      (hl), a
+            ex      de, hl
+            dec     h
+            inc     l
+            inc     l
+            inc     de
+            dec     ixl
+            jr      nz, nh_mx
+            ld      hl, (wpos)
+            ld      de, 64
+            add     hl, de
+            ld      a, h
+            and     3
+            ld      h, a
+            ld      (wpos), hl
+            ret
+
+; mk_next: the DAC's ring and the planes silent, the DAC's level for each AY step
+mk_next:
+            ld      hl, DACRING
+            ld      de, DACRING + 1
+            ld      bc, 6 * 256 - 1
+            ld      (hl), 0
+            ldir
+            ld      hl, daclv_t
+            ld      de, DACLV
+            ld      bc, 16
+            ldir
+            ld      hl, 0
+            ld      (wpos), hl
+            ret
+; each AY volume step as a DAC level: the AY's own curve (its measured volumes), 0-85, so three
+; voices together reach 255
+daclv_t:    db      0, 1, 2, 2, 3, 5, 7, 11, 13, 22, 30, 38, 48, 60, 72, 85
+wpos:       dw      0               ; where the next half goes in the DAC's ring (0-1023, x 64)
+
+; nreg: NextReg A = E;  nreg_rd: A = NextReg A
+nreg:
+            ld      bc, #243B
+            out     (c), a
+            inc     b
+            out     (c), e
+            ret
+nreg_rd:
+            ld      bc, #243B
+            out     (c), a
+            inc     b
+            in      a, (c)
+            ret
+
+            else
 ; ---- fill: the frames due, then the third (third) made again ----
 fill:
             ld      a, (third)      ; the rings just ended (their LOOP): every 3840 times (94 s,
@@ -451,6 +734,9 @@ fi_fr:
 fi_nofr:
             add     hl, de
             ld      (frame_acc), hl
+            ld      a, (cfg_rate)
+            or      a
+            jp      nz, fi_l15
             ; ring 0's slots: the lazy registers (LOAD R,v), the rest NOP (&4000), the end kept
             ld      a, (third)
             add     a, THIRDS
@@ -497,6 +783,55 @@ fi_n1:
             inc     l
             inc     l
             jr      fi_n1
+            jr      fi_half
+fi_l15:
+            ; 15625 Hz (no slots): the lazy registers' loads in a lazy voice's ring, entries 1 on
+            ; (its in-between entries are NOPs); with no lazy voice, none needed
+            ld      a, (host)
+            cp      #FF
+            jr      z, fi_half
+            ld      b, a
+            ld      a, (third)
+            add     a, THIRDS
+            add     a, b
+            ld      h, a
+            ld      l, 2
+            ld      a, (nlazyr)
+            ld      b, a
+            ld      de, lazyr
+            or      a
+            jr      z, fi_q0
+fi_q1:
+            ld      a, (de)
+            inc     de
+            ld      (hl), a
+            inc     l
+            ld      a, (de)
+            inc     de
+            ld      (hl), a
+            inc     l
+            djnz    fi_q1
+fi_q0:
+            ld      a, (third)
+            ld      de, nopend15
+            add     a, e
+            ld      e, a
+            adc     a, d
+            sub     e
+            ld      d, a
+            ld      a, (de)
+            ld      c, a
+            ld      a, l
+            ld      (de), a
+fi_q2:
+            ld      a, l
+            cp      c
+            jr      nc, fi_half
+            ld      (hl), 0
+            inc     l
+            ld      (hl), #40
+            inc     l
+            jr      fi_q2
 fi_half:
             xor     a
             ld      (half), a
@@ -543,7 +878,7 @@ fv_loop:
             ld      a, (skipping)
             or      a
             jr      nz, fv_next
-            call    voice_half
+            call    vhalf
             jr      fv_next
 fv_lazy:
             ld      a, (ix+V_LAZYV) ; lazy: its ring loads its volume once a half (entry 0 or 32)
@@ -576,6 +911,7 @@ fi_t:
             out     (c), c
             ret
 
+            endif
 ; ---- tick_v: a voice's envelope stepped, its level and lazy volume set (IX the voice) ----
 tick_v:
             ld      a, (ix+V_STILL) ; at its floor (sustain, or 0 in release) since the last frame
@@ -766,6 +1102,102 @@ inc_of:                             ; A = rate x 2 -> DE = env_inc[rate]
             pop     hl
             ret
 
+; vhalf: a soft voice's half. At 15625 Hz the entries are a line apart: the loops' 32 samples
+; (every other entry) twice - the even entries from half a step back (phase and noise position:
+; the state then put back), then the odd ones from where it is (the state kept)
+vhalf:
+            ifndef  NEXT            ; (the Next: always 15625 Hz)
+            ld      a, (cfg_rate)
+            or      a
+            jp      z, voice_half
+            endif
+            ld      l, (ix+V_PH)
+            ld      h, (ix+V_PH+1)
+            push    hl
+            ld      e, (ix+V_STEP)
+            ld      d, (ix+V_STEP+1)
+            srl     d
+            rr      e               ; step / 2
+            or      a
+            sbc     hl, de
+            ld      (ix+V_PH), l
+            ld      (ix+V_PH+1), h
+            ld      l, (ix+V_NPOS)
+            ld      h, (ix+V_NPOS+1)
+            push    hl
+            ld      a, (ix+V_NPG)
+            push    af
+            srl     d
+            rr      e
+            srl     d
+            rr      e
+            srl     d
+            rr      e
+            srl     d
+            rr      e               ; step / 32: half the noise's step
+            or      a
+            sbc     hl, de
+            jr      nc, vq_1
+            ld      a, (ix+V_NPG)
+            dec     a
+            and     7
+            or      NOISEPAGE
+            ld      (ix+V_NPG), a
+vq_1:
+            ld      (ix+V_NPOS), l
+            ld      (ix+V_NPOS+1), h
+            ld      a, (ix+V_OFFN)
+            push    af
+            call    voice_half
+            pop     af
+            ld      (ix+V_OFFN), a
+            pop     af
+            ld      (ix+V_NPG), a
+            pop     hl
+            ld      (ix+V_NPOS), l
+            ld      (ix+V_NPOS+1), h
+            pop     hl
+            ld      (ix+V_PH), l
+            ld      (ix+V_PH+1), h
+            ifndef  NEXT
+            ld      a, iyl
+            or      a
+            jr      nz, vq_h1
+            endif
+            inc     iyl
+            inc     iyl
+            call    voice_half
+            dec     iyl
+            dec     iyl
+            ret
+            ifndef  NEXT
+vq_h1:
+            ; (the second half: its last odd entry is the third's flags - the odd samples made in
+            ; vq_scr, the first 31 copied to the ring, so the flags are never written over)
+            push    iy
+            ld      iy, vq_scr
+            call    voice_half
+            pop     iy
+            push    iy
+            pop     de
+            ld      e, #82
+            ld      hl, vq_scr
+            ld      b, 31
+vq_cp:
+            ld      a, (hl)
+            ld      (de), a
+            inc     l
+            inc     l
+            inc     l
+            inc     l
+            inc     e
+            inc     e
+            inc     e
+            inc     e
+            djnz    vq_cp
+            ret
+            endif
+
 ; voice_half: IX the voice, IY its ring: 32 samples' volumes
 voice_half:
             ld      l, (ix+V_PH)
@@ -940,6 +1372,23 @@ fr_v:
             ld      a, (np)
             ld      c, 6
             call    lazy_reg
+            ifdef   NEXT
+            ld      hl, lazyn       ; the Next: the lazy registers straight to the AY (interrupts
+            ld      a, (nlazyn)     ; off for each: the interrupt writes the AY too)
+            or      a
+            ret     z
+            ld      b, a
+fr_ay:
+            ld      c, (hl)
+            inc     hl
+            ld      a, (hl)
+            inc     hl
+            di
+            call    psg
+            ei
+            djnz    fr_ay
+            ret
+            endif
             di                      ; the new list in place for the next fill
             ld      hl, lazyn
             ld      de, lazyr
@@ -1206,7 +1655,11 @@ pd_1:
             rlca
             rlca                    ; bit 14 -> bit 0
             ld      d, a
+            ifdef   NEXT
+            ld      hl, recip_next  ; (the Next's AY: 1.75MHz)
+            else
             ld      hl, recip
+            endif
             add     hl, de
             add     hl, de
             ld      e, (hl)
@@ -1340,6 +1793,28 @@ sm_c:
 sm_n:
             ld      a, b
             ld      (nsoft), a
+            ; (15625 Hz as asked, any voices soft: two or three soft take most of a stock Plus's
+            ; CPU, so the tune plays slower there; a faster Z80 keeps up)
+            ; 15625 Hz: the first lazy voice's ring takes the lazy registers' loads (#FF: none)
+            ld      a, (cfg_mask)
+            ld      b, 0
+sm_h:
+            rrca
+            jr      nc, sm_hf
+            ld      c, a
+            inc     b
+            ld      a, b
+            cp      3
+            ld      a, c
+            jr      c, sm_h
+            ld      a, #FF
+            jr      sm_hs
+sm_hf:
+            ld      a, b
+            add     a, a
+            add     a, a
+sm_hs:
+            ld      (host), a
             ; each voice's number (for the mixer)
             xor     a
             ld      (VX + V_NUM), a
@@ -1349,6 +1824,7 @@ sm_n:
             ld      (VX + 64 + V_NUM), a
             ret
 
+            ifndef  NEXT
 ; ---- the rings: REPEAT 4095, 192 x (LOAD R,0 then NOP), the thirds' ends marked; a lazy
 ; channel's ring loads its volume only at entries 0 and 32 of a third (NOPs between) ----
 mk_rings:
@@ -1380,6 +1856,9 @@ mk_ring:
             ret     c
             inc     hl
             inc     hl
+            ld      a, (cfg_rate)
+            or      a
+            jr      nz, mr_15
             ld      b, 6            ; 6 halves of 32
 mr_h:
             push    bc
@@ -1399,6 +1878,30 @@ mr_e:
             pop     bc
             djnz    mr_h
             ret
+mr_15:                              ; 15625 Hz: entries 0 and 64 of each third keep their loads,
+            ld      b, 3            ; the third's last its flags; the rest NOPs
+mr_t:
+            push    bc
+            inc     hl
+            inc     hl
+            ld      b, 63
+            call    mr_nops
+            inc     hl
+            inc     hl
+            ld      b, 62
+            call    mr_nops
+            inc     hl
+            inc     hl
+            pop     bc
+            djnz    mr_t
+            ret
+mr_nops:
+            ld      (hl), 0
+            inc     hl
+            ld      (hl), #40
+            inc     hl
+            djnz    mr_nops
+            ret
 mk_ring1:
             ld      (hl), #FF
             inc     hl
@@ -1409,29 +1912,47 @@ mk_ring1:
             ld      a, c
             call    mk_third
             ld      a, e
-mk_third:
+mk_third:                           ; A = the third's end flags (its last entry's)
             push    bc
+            ld      c, a
+            ld      a, (cfg_rate)
+            or      a
+            jr      nz, mk_t15
             ld      b, 64
 mk_t1:
             ld      (hl), 0
             inc     hl
-            ld      (hl), d
+            ld      (hl), d         ; LOAD R,0
             inc     hl
-            ld      (hl), 0
-            ld      c, a
             ld      a, b
             dec     a
-            ld      a, c
+            ld      a, 0
             jr      nz, mk_t2
-            ld      (hl), a
+            ld      a, c            ; the last slot: the flags
 mk_t2:
+            ld      (hl), a
             inc     hl
             ld      (hl), #40
             inc     hl
             djnz    mk_t1
             pop     bc
             ret
+mk_t15:                             ; 15625 Hz: 127 LOADs (one a line), then the flags
+            ld      b, 127
+mk_t3:
+            ld      (hl), 0
+            inc     hl
+            ld      (hl), d
+            inc     hl
+            djnz    mk_t3
+            ld      (hl), c
+            inc     hl
+            ld      (hl), #40
+            inc     hl
+            pop     bc
+            ret
 
+            endif
 psg_quiet:
             ld      d, 0
 pq_l:
@@ -1449,6 +1970,18 @@ pq_1:
             ret
 ; psg: AY register A = C
 psg:
+            ifdef   NEXT
+            push    bc
+            push    de
+            ld      e, c
+            ld      bc, #FFFD
+            out     (c), a
+            ld      b, #BF
+            out     (c), e
+            pop     de
+            pop     bc
+            ret
+            else
             push    bc
             push    de
             ld      b, #F7
@@ -1470,6 +2003,7 @@ psg:
             pop     de
             pop     bc
             ret
+            endif
 
 
             include "../build/tables.inc"
@@ -1495,6 +2029,8 @@ loops:      dw      0
 rearms:     dw      0               ; (a count, for testing)
 skips:      dw      0               ; (a count, for testing: halves the soft voices were left)
 nopend:     db      2 + 4 * 10, 2 + 4 * 10, 2 + 4 * 10   ; each third: where its slots' loads ended last time
+nopend15:   db      2 + 2 * 10, 2 + 2 * 10, 2 + 2 * 10   ; (15625 Hz: in the host ring)
+host:       db      #FF             ; 15625 Hz: the ring (page offset 0, 4, 8) of the first lazy voice
 mixer:      db      #3F
 np:         db      1
 nlazyr:     db      0
@@ -1516,6 +2052,29 @@ code_len    equ     code_end - code_run
 ; ---- copied to ASICCODE (&3000 usually): the ASIC unlocked, its page in, IVR, the DMA on, its page out ----
 asic_stage:
             disp    ASICCODE
+            ifdef   NEXT
+; the Next: the zxnDMA streams the DAC's ring (1024) to the DAC (port #DF: DACs A and C), a byte
+; each 875 kHz / 56 = 15625 Hz (burst: the CPU runs between), round and round (auto restart);
+; its read mask left at port A's address (dma_pos)
+asic_go:
+            ld      hl, dmaprog
+            ld      b, dmaprog_end - dmaprog
+            ld      c, #6B
+            otir
+            ret
+dmaprog:    db      #83             ; WR6: off
+            db      #7D             ; WR0: A to B, port A's start and the length follow
+            dw      DACRING, 1024
+            db      #54, #02        ; WR1: port A memory, incrementing, 2-cycle timing
+            db      #68, #22, 56    ; WR2: port B IO, fixed, 2-cycle timing, the prescaler 56
+            db      #CD             ; WR4: burst, port B's address follows
+            dw      #00DF
+            db      #A2             ; WR5: auto restart at the end
+            db      #CF             ; WR6: load
+            db      #BB, #18        ; WR6: the read mask - port A's address
+            db      #87             ; WR6: on
+dmaprog_end:
+            else
 asic_go:
             ld      bc, #BC00
             ld      hl, unlock
@@ -1564,12 +2123,17 @@ dma_rearm:
             out     (c), c
             ret
 unlock:     db      #FF, #00, #FF, #77, #B3, #51, #A8, #D4, #62, #39, #9C, #46, #2B, #15, #8A, #CD, #EE
+            endif
 asic_end:
             ent
 asic_len    equ     asic_end - asic_go
             assert  $ <= RELOC
             org     RELOC
+            ifdef   NEXT
+            incbin  "../build/reloc_next.bin"
+            else
             incbin  "../build/reloc.bin"
+            endif
             assert  $ <= #6000
 
 ; ---- the 6510 emulation: assembled for &D000, stored at &6000 ----
@@ -1586,4 +2150,8 @@ tables_stage:
             incbin  "../build/TABLES.BIN"
 tables_len  equ     $ - tables_stage
             assert  $ <= #A000          ; (BASIC's top of memory is &A67F at most)
+            ifdef   NEXT
+            savebin "NEXTSID.BIN", #4000, #A000 - #4000
+            else
             savebin "CPCSID.BIN", #4000, #A000 - #4000
+            endif

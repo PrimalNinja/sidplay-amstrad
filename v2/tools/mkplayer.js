@@ -49,7 +49,7 @@ var bas = [
 	'30 PRINT"' + q(info.name) + '":PRINT"' + q(info.author) + '":PRINT',
 	'40 PRINT"Each SID voice can be:"',
 	'50 PRINT" L lazy - an AY tone or noise channel"',
-	'60 PRINT" S soft - its wave made by DMA, 7812Hz"',
+	'60 PRINT" S soft - its wave made by DMA"',
 	'70 PRINT:m=0:s=' + info.start
 ];
 if (info.songs > 1) bas.push('75 PRINT"Song (1-' + info.songs + ', Return for ' + info.start + ')";:INPUT s$:IF s$<>"" THEN s=VAL(s$):IF s<1 OR s>' + info.songs + ' THEN 75');
@@ -59,9 +59,13 @@ bas = bas.concat([
 	'100 a$=UPPER$(INKEY$):IF a$<>"L" AND a$<>"S" THEN 100',
 	'110 PRINT a$:IF a$="S" THEN m=m+2^(v-1)',
 	'120 NEXT',
+	'125 PRINT"Rate: 1) 7812Hz 2) 15625Hz ";:GOSUB 200',
 	'130 PRINT:PRINT"Playing - reset to stop"',
 	'140 MEMORY &3FFF:LOAD"CPCSID.BIN",&4000',
-	'150 POKE &4003,m:POKE &4004,s:CALL &4000'
+	'150 POKE &4003,m:POKE &4004,s:POKE &4006,r:CALL &4000',
+	'200 a$=INKEY$:IF a$<>"1" AND a$<>"2" THEN 200',
+	'210 PRINT a$:r=VAL(a$)-1:IF r=1 AND m<>0 AND m<>1 AND m<>2 AND m<>4 THEN PRINT"(2-3 S at 15625Hz: too slow at 4MHz)"',
+	'220 RETURN'
 ]);
 fs.writeFileSync(path.join(B, 'SID.BAS'), bas.join('\r\n') + '\r\n');
 if (dsk) cp.execSync('node tools/mkdsk.js ' + dsk + ' SID.BAS=build/SID.BAS@ascii TUNE.BIN=build/TUNE.BIN@200 CPCSID.BIN=build/CPCSID.BIN@4000,4000', { cwd: ROOT, stdio: 'ignore' });

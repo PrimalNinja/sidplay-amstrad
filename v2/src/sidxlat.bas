@@ -54,7 +54,7 @@ Dim nPairs As Integer, xcLen As Integer, xlen As Integer, codeRun As Integer
 ' the moves
 Dim MS(5) As Integer, MDS(5) As Integer, ML(5) As Integer, MK(5) As Byte, nops As Integer
 
-Dim mask As Integer, song As Integer
+Dim mask As Integer, song As Integer, rate As Integer
 Dim pTab As Integer, pRing As Integer, pNoise As Integer, pCode As Integer, pXc As Integer, pMap As Integer, pLvl As Integer, pAsic As Integer
 Dim i As Integer, j As Integer, o As Integer, a As Integer, r As Integer, k As Integer, f As String, s As String
 
@@ -821,7 +821,7 @@ If songs > 1 Then
 End If
 Print "Each SID voice can be:"
 Print " L lazy - an AY tone or noise channel"
-Print " S soft - its wave made by DMA, 7812Hz"
+Print " S soft - its wave made by DMA"
 mask = 0
 For i = 1 To 3
 	Print "Voice "; i; " (L/S)? ";
@@ -831,6 +831,13 @@ For i = 1 To 3
 	Print s
 	If s = "S" Then mask = mask + 2 ^ (i - 1)
 Next
+Print "Rate: 1) 7812Hz 2) 15625Hz ";
+Do
+	s = Inkey$
+Loop While s <> "1" And s <> "2"
+Print s
+rate = Asc(s) - 49
+If rate = 1 And mask <> 0 And mask <> 1 And mask <> 2 And mask <> 4 Then Print "(2-3 S at 15625Hz: too slow at 4MHz)"
 
 ' ---- the walk, the marks
 Print
@@ -969,6 +976,8 @@ Print "(RUN""PLAY plays TUNE.BIN again)"
 	ld (sx_mask + 1 - sx_go + #0100), a
 	ld a, ({song})
 	ld (sx_song + 1 - sx_go + #0100), a
+	ld a, ({rate})
+	ld (sx_rate + 1 - sx_go + #0100), a
 	ld sp, #C000
 	ei
 	jp #0100
@@ -987,6 +996,9 @@ sx_mask:
 sx_song:
 	ld a, 0
 	ld (#4004), a
+sx_rate:
+	ld a, 0
+	ld (#4006), a
 	jp #4000
 sx_fail:
 	rst 0

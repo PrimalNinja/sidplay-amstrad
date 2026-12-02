@@ -12,11 +12,13 @@
 //   1 OP1, 2 OP2, 3 OPA1, 4 OPA2, 5 ABS, 6 TGT, 7 CUR6, 8 RETH, 9 RETL, 10 REL (the template's
 //   own jump: add where the template goes), 11 x_sidw, 12 x_rts, 13 x_jmpde, 14 x_emul
 // (c) 2026 Cyborg Unicorn Pty Ltd
-//   node tools/mkxtbin.js [out]          (default build/XTEMPL.BIN)
+//   node tools/mkxtbin.js [out]          (default build/XTEMPL.BIN; NEXT=1: the Next's, build/XTEMPLN.BIN)
+//   +45 the rings' pages (13 the CPC, 7 the Next)
 'use strict';
 var fs = require('fs'), path = require('path');
 var B = path.join(__dirname, '..', 'build');
-var T = JSON.parse(fs.readFileSync(path.join(B, 'xtempl.json'))), PL = JSON.parse(fs.readFileSync(path.join(B, 'player.json')));
+var NX = !!process.env.NEXT;
+var T = JSON.parse(fs.readFileSync(path.join(B, 'xtempl.json'))), PL = JSON.parse(fs.readFileSync(path.join(B, NX ? 'player_next.json' : 'player.json')));
 var KIND = { normal: 0, branch: 1, jmp: 2, jsr: 3, rts: 4, jmpi: 5, emul: 6, nop: 7, bit: 8 };
 var VAR = { normal: ['const', 'live', 'nw'], branch: ['br'], jmp: ['jmp'], jsr: ['jsr'], jmpi: ['jmpi', 'jmpi_live'], bit: ['bitz', 'bitn', 'bitz_live', 'bitn_live'] };
 var FK = { OP1: 1, OP2: 2, OPA1: 3, OPA2: 4, ABS: 5, TGT: 6, CUR6: 7, RETH: 8, RETL: 9, REL: 10, x_sidw: 11, x_rts: 12, x_jmpde: 13, x_emul: 14 };
@@ -25,6 +27,7 @@ hdr.write('XT', 0, 'latin1'); hdr[2] = 1;
 ['code_len', 'asic_len', 'asic_stage', 'm6510_len', 'tables_len', 'm6510_end', 'tunefile', 'hdrsize', 'hdr_places', 'hdr_moves', 'hdr_mask', 'hdr_song', 'x_sidw', 'x_rts', 'x_jmpde', 'x_emul']
 	.forEach(function (k, i) { if (PL[k] == null) throw new Error('player.json: no ' + k); hdr.writeUInt16LE(PL[k] & 0xFFFF, 4 + i * 2); });
 PL.places.forEach(function (p, i) { hdr[36 + i] = Math.round(p[1] / p[2]); });
+hdr[45] = PL.ring_pages || 13;              // (+45: the rings' pages - the CPC's 13, the Next's 7)
 function tmpl(t) {
 	var b = [t.b.length, t.f.length].concat(t.b);
 	t.f.forEach(function (f) { b.push(f[0], FK[f[1]]); });
@@ -46,7 +49,7 @@ ents.forEach(function (e, op) {
 	e[4].forEach(function (v, i) { var a = v < 0 ? 0 : TBASE + v; entBytes[o + 5 + i * 2] = a & 255; entBytes[o + 6 + i * 2] = a >> 8; });
 });
 var tab = Buffer.concat([idx, Buffer.from(entBytes)]);
-var out = Buffer.concat([hdr, tab, Buffer.from(tpl)]), f = process.argv[2] || path.join(B, 'XTEMPL.BIN');
+var out = Buffer.concat([hdr, tab, Buffer.from(tpl)]), f = process.argv[2] || path.join(B, NX ? 'XTEMPLN.BIN' : 'XTEMPL.BIN');
 if (out.length > 0x2400) throw new Error('XTEMPL.BIN is ' + out.length + ' bytes: more than its 9K at &7C00');
 fs.writeFileSync(f, out);
 console.log('mkxtbin: ' + out.length + ' bytes (' + tpl.length + ' of templates) -> ' + f);

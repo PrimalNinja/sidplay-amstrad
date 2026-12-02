@@ -35,12 +35,39 @@ d = open('assets/$n.sid', 'rb').read(); open('$F/A/$s.SID', 'wb').write(amsdos_h
 import sys
 n = sys.argv[1] + '.SID'; s = open('src/sidxlat2.bas').read()
 pk = 'Poke PB + 2, %d\n' % len(n) + ''.join('Poke PB + %d, %d\n' % (3 + i, ord(c)) for i, c in enumerate(n))
-s = s.replace("' ================================================================ the program\nPoke PB, 1\n", "' ================================================================ the program\nPoke PB, 1\n" + pk, 1)
+# what SIDXLAT2.BAS's loader does: XTEMPL.BIN into the second 64K's &C4, the .SID into &C5 (its
+# length at PB + 110), and at the end TUNE.BIN saved from main RAM's #4000
+ld = '''#asm
+	ld bc, #7FC4
+	out (c), c
+#endasm
+r = FileSystem.Load("XTEMPL.BIN", &H4000, &H4000)
+#asm
+	ld bc, #7FC5
+	out (c), c
+#endasm
+j = FileSystem.Open("%s", FileSystem.ForReadRaw)
+o = FileSystem.Read(j, &H4000, 16384)
+r = FileSystem.Close(j)
+#asm
+	ld bc, #7FC0
+	out (c), c
+#endasm
+Doke PB + 110, o
+''' % n
+s = s.replace("' ================================================================ the program\nPoke PB, 1\n", "' ================================================================ the program\nPoke PB, 1\n" + pk + ld, 1)
+s = s.replace("Poke PB, 0\nEnd", '''#asm
+	ld bc, #7FC0
+	out (c), c
+#endasm
+r = FileSystem.Save("TUNE.BIN", &H4000, Deek(PB + 108))
+Poke PB, 0
+End''', 1)
 s = s.replace('Option Org &H1000\n', 'Option Org &H1000\nOption ROM Enable 7\n', 1)   # (the host starts it as RUN" would: no AMSDOS)
 open(sys.argv[2], 'w').write(s)
 PY
 	fi
-	out=$(cd $F && NTC_FILES=$PWD NTC_LIMIT=40000 timeout 3000 python3 $NTC/test/ntcrun.py sidxlat.bas "$s\\n\\nLSL" --platform=cpcfw --ram=128 2>&1)
+	out=$(cd $F && NTC_FILES=$PWD NTC_LIMIT=40000 timeout 3000 python3 $NTC/test/ntcrun.py sidxlat.bas "$s\\n\\nLSL1" --platform=cpcfw --ram=128 2>&1)
 	t=$(echo "$out" | grep -o 'T=[0-9]*' | tail -1 | awk -F= '{printf "%.1f s", $2 / 4000000}')
 	if [ -f $F/A/TUNE.BIN ] && python3 -c "import sys; sys.exit(0 if open('$F/A/TUNE.BIN','rb').read()[128:] == open('$F/$s.ref','rb').read() else 1)"; then
 		echo "$n: TUNE.BIN as the reference ($t)"; ok=$((ok+1))

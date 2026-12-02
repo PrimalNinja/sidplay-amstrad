@@ -1,4 +1,7 @@
 {
+ "machine": "cpc",
+ "ring_pages": 13,
+ "hdr_rate": 21,
  "places": [
   [
    "CODE_RUN",
@@ -46,9 +49,9 @@
    1
   ]
  ],
- "code_len": 6806,
+ "code_len": 7132,
  "asic_len": 119,
- "asic_stage": 23446,
+ "asic_stage": 23772,
  "m6510_len": 4096,
  "tables_len": 9728,
  "m6510_end": 57344,
@@ -58,8 +61,8 @@
  "hdr_moves": 24,
  "hdr_mask": 19,
  "hdr_song": 20,
- "x_sidw": 4696,
- "x_rts": 4680,
- "x_jmpde": 4644,
- "x_emul": 4673
+ "x_sidw": 4932,
+ "x_rts": 4916,
+ "x_jmpde": 4880,
+ "x_emul": 4909
 }
